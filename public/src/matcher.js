@@ -92,13 +92,36 @@ function weightedRandomPick(candidates, weightOf) {
 // fica bem rara. Sem intervalo fixo, então nunca existe o caso de "nenhuma
 // faixa dentro do alvo" — sempre há pelo menos uma candidata (a mais
 // próxima disponível), só que com prioridade mais baixa quanto mais longe.
-export function pickTrackForCadence(pool, cadence, playedIds) {
+export function pickTrackForCadence(pool, cadence, playedIds, levels = null) {
   if (pool.length === 0) return null;
 
   const unplayed = pool.filter((t) => !playedIds.has(t.id));
   const candidates = unplayed.length > 0 ? unplayed : pool; // esgotou o pool inteiro: recomeça
+  let variants = candidates.flatMap(variantsOf);
 
-  const pick = weightedRandomPick(candidates.flatMap(variantsOf), (v) => {
+  // Com `levels` (os níveis do ritmo fixo): sorteia (pela curva acima) entre
+  // as faixas inéditas do nível da cadência medida; se ele já não tem faixa
+  // inédita, no próximo nível com faixa inédita,
+  // na mesma ordem de vai-e-volta do ritmo fixo (Easy Pace → Warming Up →
+  // Taking Off → Pro → Taking Off → …), em vez de deixar a curva escolher
+  // qualquer vizinho.
+  if (levels?.length && unplayed.length > 0) {
+    const levelIdx = levels.findIndex((lv) => cadence >= lv.min && cadence <= lv.max);
+    if (levelIdx >= 0) {
+      const inLevel = (lv) => variants.filter((v) => v.bpm >= lv.min && v.bpm <= lv.max);
+      let at = { idx: levelIdx, dir: levelIdx === levels.length - 1 ? -1 : 1 };
+      for (let step = 0; step < 2 * levels.length; step++) {
+        const found = inLevel(levels[at.idx]);
+        if (found.length > 0) {
+          variants = found;
+          break;
+        }
+        at = stepLevel(at, levels.length);
+      }
+    }
+  }
+
+  const pick = weightedRandomPick(variants, (v) => {
     const diff = v.bpm - cadence;
     return v.weight * Math.exp(-(diff * diff) / (2 * CADENCE_MATCH_SIGMA_BPM * CADENCE_MATCH_SIGMA_BPM));
   });
@@ -113,4 +136,39 @@ export function pickTrackForCadence(pool, cadence, playedIds) {
 export function pickTrackForRange(pool, range, playedIds) {
   if (pool.length === 0 || !range) return null;
   return pickFromRange(pool, range, playedIds) ?? pickNearestToRange(pool, range, playedIds);
+}
+
+// Ritmo fixo com vários níveis: em vez de repetir faixas quando o nível
+// escolhido esgota, passa pro próximo nível seguindo um vai-e-volta
+// (Easy Pace → Warming Up → Taking Off → Pro → Taking Off → Warming Up →
+// Easy Pace → …), que nunca pula dois níveis de uma vez. Níveis já
+// esgotados no caminho são atravessados. Só quando nenhum nível tem faixa
+// inédita devolve { exhausted: true } — aí quem chama libera as repetições.
+// `pos` = { idx, dir }: índice do nível atual em `levels` e o sentido
+// (+1 subindo, -1 descendo). Devolve { track, pos } com a posição usada.
+export function stepLevel(pos, count) {
+  if (count <= 1) return pos;
+  let { idx, dir } = pos;
+  let next = idx + dir;
+  if (next < 0 || next >= count) {
+    dir = -dir;
+    next = idx + dir;
+  }
+  return { idx: next, dir };
+}
+
+export function pickTrackForLevels(pool, levels, pos, playedIds) {
+  if (pool.length === 0 || !levels.length || !pos) return null;
+  const variants = pool.flatMap(variantsOf);
+  const inLevel = (lv) => variants.filter((v) => v.bpm >= lv.min && v.bpm <= lv.max);
+  let at = pos;
+  for (let step = 0; step < 2 * levels.length; step++) {
+    const fresh = inLevel(levels[at.idx]).filter((v) => !playedIds.has(v.track.id));
+    if (fresh.length > 0) return { track: withRatio(weightedRandomPick(fresh, (v) => v.weight)), pos: at };
+    at = stepLevel(at, levels.length);
+  }
+  if (levels.some((lv) => inLevel(lv).length > 0)) return { exhausted: true, pos };
+  // Nenhuma faixa do pool cai em nível nenhum: a mais próxima do nível atual.
+  const nearest = pickNearestToRange(pool, levels[pos.idx], playedIds);
+  return nearest ? { track: nearest, pos } : null;
 }

@@ -16,7 +16,7 @@ import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
 import { loadCatalogRefs, loadCatalogGenres } from "./catalogSource.js";
 import { CadenceTracker, requestMotionPermission } from "./cadence.js";
-import { pickTrackForCadence, pickTrackForRange } from "./matcher.js";
+import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
 import { t, getLang, setLang, onLanguageChange, initI18n } from "./i18n.js";
 
@@ -203,7 +203,11 @@ let bootstrapTimer = null;
 let endOfTrackTimer = null;
 let currentTrackId = null;
 let activeMode = "auto"; // "auto" (cadência real) | "fixed" (faixa de BPM fixa)
-let fixedRange = null; // {min, max} quando activeMode === "fixed"
+let fixedRange = null; // {min, max} do nível ESCOLHIDO quando activeMode === "fixed"
+// Nível que está tocando de fato no ritmo fixo ({ idx, dir } sobre
+// FIXED_PACE_OPTIONS): começa no escolhido e avança sozinho quando ele
+// esgota (ver pickTrackForLevels em matcher.js).
+let fixedLevelPos = null;
 // Cadência (passos/min) usada pra escolher a faixa que está tocando agora
 // (modo automático) — congelada no momento da troca, diferente da leitura
 // "tempo real" que segue atualizando (ver updateCadenceDisplay). Mostra o
@@ -291,6 +295,33 @@ function populatePaceOptions() {
   }
 }
 
+function levelPosForSelection() {
+  const idx = Math.max(0, FIXED_PACE_OPTIONS.findIndex((o) => o.id === el.paceSelect.value));
+  return { idx, dir: idx === FIXED_PACE_OPTIONS.length - 1 ? -1 : 1 };
+}
+
+// Escolhe a faixa do ritmo fixo percorrendo os níveis antes de repetir.
+// `allowRestart`: com tudo esgotado, libera as repetições (zera as
+// "já tocadas", menos a atual) e continua do nível onde está.
+// A reserva da fila (allowRestart=false) não muda o nível atual: a faixa
+// leva o nível em `levelPos`, aplicado só quando ela toca de fato (ver
+// adoptReserveTrackIfPlaying). Ela parte do nível da última faixa reservada,
+// pra seguir a mesma ordem de níveis.
+function pickFixedTrack(exclude, { allowRestart }) {
+  const from = allowRestart ? fixedLevelPos : queuedReserve.at(-1)?.levelPos ?? fixedLevelPos;
+  let result = pickTrackForLevels(bpmPool, FIXED_PACE_OPTIONS, from, exclude);
+  if (result?.exhausted) {
+    if (!allowRestart) return null;
+    playedIds.clear();
+    if (currentTrackId) playedIds.add(currentTrackId);
+    result = pickTrackForLevels(bpmPool, FIXED_PACE_OPTIONS, from, notPlayable());
+    if (result?.exhausted) result = pickTrackForLevels(bpmPool, FIXED_PACE_OPTIONS, from, playedIds);
+  }
+  if (!result?.track) return null;
+  if (allowRestart) fixedLevelPos = result.pos;
+  return { ...result.track, levelPos: result.pos };
+}
+
 function currentFixedRange() {
   const opt = FIXED_PACE_OPTIONS.find((o) => o.id === el.paceSelect.value);
   return opt ? { min: opt.min, max: opt.max } : null;
@@ -321,6 +352,7 @@ function applyLiveModeChange() {
   if (unchanged) return;
   activeMode = newMode;
   fixedRange = newRange;
+  fixedLevelPos = newMode === "fixed" ? levelPosForSelection() : null;
   clearInterval(bootstrapTimer);
   clearCadenceWaitHint();
   clearTimeout(endOfTrackTimer);
@@ -943,7 +975,15 @@ function updateCadenceDisplay() {
 
   if (activeMode === "fixed") {
     el.cadenceLastLabel.textContent = t("targetLabel");
-    el.cadenceLastValue.textContent = fixedRange ? `${fixedRange.min}–${fixedRange.max}` : "—";
+    // Mostra o nível que está tocando agora — pode ter avançado sozinho
+    // depois de esgotar o escolhido (ver pickFixedTrack).
+    const level = fixedLevelPos ? FIXED_PACE_OPTIONS[fixedLevelPos.idx] : null;
+    const auto = level && fixedRange && (level.min !== fixedRange.min || level.max !== fixedRange.max);
+    el.cadenceLastValue.textContent = level
+      ? `${auto ? level.label + " " : ""}${level.min}–${level.max}`
+      : fixedRange
+        ? `${fixedRange.min}–${fixedRange.max}`
+        : "—";
     return;
   }
   el.cadenceLastLabel.textContent = t("lastMeasurementLabel");
@@ -1019,8 +1059,8 @@ async function playNextAndSchedule() {
   const cadenceNow = tracker?.getCurrentSpm() ?? 0;
   const track =
     activeMode === "fixed"
-      ? pickTrackForRange(bpmPool, fixedRange, playedIds)
-      : pickTrackForCadence(bpmPool, cadenceNow, playedIds);
+      ? pickFixedTrack(notPlayable(), { allowRestart: true })
+      : pickTrackForCadence(bpmPool, cadenceNow, notPlayable());
   if (!track) return;
   // Congela a cadência usada nessa escolha pro rótulo "Última medição" (ver
   // updateCadenceDisplay) — só faz sentido no modo automático, onde a
@@ -1077,12 +1117,18 @@ async function playNextAndSchedule() {
 
 // --- Reserva na fila do Spotify (tela bloqueada) ---
 
+// Faixas que não devem ser escolhidas agora: as já tocadas e as que estão
+// na reserva da fila do Spotify (vão tocar se a tela bloquear).
+function notPlayable() {
+  return queuedReserve.length ? new Set([...playedIds, ...queuedReserve.map((t) => t.id)]) : playedIds;
+}
+
 // Escolhe uma faixa pra reserva com o mesmo critério da troca normal (modo
 // fixo: faixa de BPM; automático: cadência atual), sem repetir as já
 // tocadas nem as que já estão na reserva.
 function pickReserveTrack() {
   const exclude = new Set([...playedIds, ...queuedReserve.map((t) => t.id)]);
-  if (activeMode === "fixed") return pickTrackForRange(bpmPool, fixedRange, exclude);
+  if (activeMode === "fixed") return pickFixedTrack(exclude, { allowRestart: false });
   const cadence = tracker?.getCurrentSpm() || lastMatchCadence || 0;
   if (!cadence) return null; // sem cadência medida ainda, não dá pra escolher bem
   return pickTrackForCadence(bpmPool, cadence, exclude);
@@ -1099,7 +1145,9 @@ async function topUpQueueReserve(target, { keepalive = false } = {}) {
       // Pool esgotado (o matcher recomeça e devolveria uma repetida): para.
       if (!track || track.id === currentTrackId || queuedReserve.some((t) => t.id === track.id)) break;
       await api.queueTrackUri(track.uri, { keepalive });
-      playedIds.add(track.id);
+      // Não conta como "tocada" ainda: só quando tocar de fato (ver
+      // adoptReserveTrackIfPlaying). Se o Spotify esvaziar a fila, a faixa
+      // volta a ficar disponível — importante com poucas faixas na seleção.
       queuedReserve.push(track);
       queuedThisRun.push(track);
     }
@@ -1167,7 +1215,9 @@ async function adoptReserveTrackIfPlaying(knownState) {
   ++playRequestSeq; // descarta qualquer troca que estivesse em andamento
   clearTimeout(endOfTrackTimer);
   history.push(...consumed);
+  for (const t of consumed) playedIds.add(t.id);
   currentTrackId = track.id;
+  if (track.levelPos) fixedLevelPos = track.levelPos;
   renderTrackInfo(track);
   startBeatPulse(track.effectiveBpm);
   updateBpmRatioBadge(track);
@@ -1385,6 +1435,7 @@ function setPlayPauseIcon(isPlaying) {
 function startRun() {
   activeMode = el.modeSelect.value;
   fixedRange = activeMode === "fixed" ? currentFixedRange() : null;
+  fixedLevelPos = activeMode === "fixed" ? levelPosForSelection() : null;
 
   // Sempre inicia o sensor, mesmo começando em ritmo fixo — assim dá pra
   // alternar pro modo automático a qualquer momento durante a corrida.

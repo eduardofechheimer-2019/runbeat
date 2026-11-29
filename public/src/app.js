@@ -1060,7 +1060,7 @@ async function playNextAndSchedule() {
   const track =
     activeMode === "fixed"
       ? pickFixedTrack(notPlayable(), { allowRestart: true })
-      : pickTrackForCadence(bpmPool, cadenceNow, notPlayable());
+      : pickTrackForCadence(bpmPool, cadenceNow, notPlayable(), FIXED_PACE_OPTIONS);
   if (!track) return;
   // Congela a cadência usada nessa escolha pro rótulo "Última medição" (ver
   // updateCadenceDisplay) — só faz sentido no modo automático, onde a
@@ -1131,7 +1131,7 @@ function pickReserveTrack() {
   if (activeMode === "fixed") return pickFixedTrack(exclude, { allowRestart: false });
   const cadence = tracker?.getCurrentSpm() || lastMatchCadence || 0;
   if (!cadence) return null; // sem cadência medida ainda, não dá pra escolher bem
-  return pickTrackForCadence(bpmPool, cadence, exclude);
+  return pickTrackForCadence(bpmPool, cadence, exclude, FIXED_PACE_OPTIONS);
 }
 
 // Completa a reserva até `target` faixas. Erros não aparecem na tela: a

@@ -92,13 +92,36 @@ function weightedRandomPick(candidates, weightOf) {
 // fica bem rara. Sem intervalo fixo, então nunca existe o caso de "nenhuma
 // faixa dentro do alvo" — sempre há pelo menos uma candidata (a mais
 // próxima disponível), só que com prioridade mais baixa quanto mais longe.
-export function pickTrackForCadence(pool, cadence, playedIds) {
+export function pickTrackForCadence(pool, cadence, playedIds, levels = null) {
   if (pool.length === 0) return null;
 
   const unplayed = pool.filter((t) => !playedIds.has(t.id));
   const candidates = unplayed.length > 0 ? unplayed : pool; // esgotou o pool inteiro: recomeça
+  let variants = candidates.flatMap(variantsOf);
 
-  const pick = weightedRandomPick(candidates.flatMap(variantsOf), (v) => {
+  // Com `levels` (os níveis do ritmo fixo): sorteia (pela curva acima) entre
+  // as faixas inéditas do nível da cadência medida; se ele já não tem faixa
+  // inédita, no próximo nível com faixa inédita,
+  // na mesma ordem de vai-e-volta do ritmo fixo (Easy Pace → Warming Up →
+  // Taking Off → Pro → Taking Off → …), em vez de deixar a curva escolher
+  // qualquer vizinho.
+  if (levels?.length && unplayed.length > 0) {
+    const levelIdx = levels.findIndex((lv) => cadence >= lv.min && cadence <= lv.max);
+    if (levelIdx >= 0) {
+      const inLevel = (lv) => variants.filter((v) => v.bpm >= lv.min && v.bpm <= lv.max);
+      let at = { idx: levelIdx, dir: levelIdx === levels.length - 1 ? -1 : 1 };
+      for (let step = 0; step < 2 * levels.length; step++) {
+        const found = inLevel(levels[at.idx]);
+        if (found.length > 0) {
+          variants = found;
+          break;
+        }
+        at = stepLevel(at, levels.length);
+      }
+    }
+  }
+
+  const pick = weightedRandomPick(variants, (v) => {
     const diff = v.bpm - cadence;
     return v.weight * Math.exp(-(diff * diff) / (2 * CADENCE_MATCH_SIGMA_BPM * CADENCE_MATCH_SIGMA_BPM));
   });

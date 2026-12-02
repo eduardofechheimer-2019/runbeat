@@ -338,6 +338,14 @@ export async function getQueue() {
   return request("/me/player/queue");
 }
 
+// Pula para a próxima música do dispositivo ativo — consome o primeiro item
+// de "Próximas na fila". Usado só pra tirar da fila as músicas que o próprio
+// RunBeat colocou lá (a API não tem como remover itens da fila).
+export async function skipToNextTrack() {
+  playbackCommandSeq++;
+  await request("/me/player/next", { method: "POST" });
+}
+
 export async function queueTrackUri(uri, { keepalive = false } = {}) {
   await request(`/me/player/queue?uri=${encodeURIComponent(uri)}`, { method: "POST", keepalive });
 }

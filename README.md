@@ -310,8 +310,12 @@ dependem.
    escolhidas pela cadência daquele momento (no modo automático elas não se
    ajustam enquanto a tela está bloqueada). Ao desbloquear, se o Spotify
    estiver numa faixa da reserva, o RunBeat assume essa faixa e segue dali.
-   A API do Spotify não permite tirar faixas da fila, então as que sobrarem
-   ficam lá (no máximo 4) — inclusive depois de encerrar a corrida.
+   A API do Spotify não permite tirar faixas da fila. Por isso, o botão
+   **Encerrar treino** (linha discreta sob o Play, durante a corrida) pausa
+   o Spotify e pula as faixas do RunBeat que ainda estão no começo da fila —
+   só enquanto o primeiro item da fila for uma faixa que o RunBeat pôs lá,
+   então nada que o usuário colocou é pulado — e pausa de novo no fim. Sem
+   apertar o botão, as que sobrarem ficam na fila (no máximo 4).
 9. Um **"Marca-Passo Sonoro"** (interruptor estilo iOS, opt-in) toca um clique curto no navegador
    a cada batida do BPM-alvo, pra ajudar a sincronizar o passo com a
    batida. Não é sincronizado com o áudio real da faixa (a API do Spotify

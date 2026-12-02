@@ -63,6 +63,8 @@ const el = {
   librarySummary: document.getElementById("library-summary"),
   paceSummary: document.getElementById("pace-summary"),
   openSpotifyLink: document.getElementById("open-spotify-link"),
+  endRunStatus: document.getElementById("end-run-status"),
+  endRunBtn: document.getElementById("player-end-run"),
   bpmRatioBadge: document.getElementById("bpm-ratio-badge"),
   warmupRow: document.getElementById("warmup-row"),
   warmupBtn: document.getElementById("warmup-btn"),
@@ -1280,6 +1282,89 @@ async function resyncWithSpotify() {
   }
 }
 
+// --- Encerrar treino ---
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Tira da fila do Spotify as músicas que o RunBeat colocou lá: a API não tem
+// comando pra remover itens da fila, então pula ("próxima") enquanto o
+// primeiro item da fila for uma música nossa — nunca pula algo que o
+// usuário mesmo pôs. Pausa antes (pra soar o mínimo possível) e no fim.
+// Devolve quantas músicas tirou, ou null se não deu pra ler a fila.
+async function clearRunbeatQueue() {
+  const ours = queuedThisRun;
+  if (!ours.length) return 0;
+  await api.pausePlayback().catch(() => {});
+  let removed = 0;
+  for (let i = 0; i < ours.length + 2; i++) {
+    let next;
+    try {
+      next = (await api.getQueue())?.queue?.[0];
+    } catch (err) {
+      console.warn("Não deu pra ler a fila do Spotify:", err.message);
+      return removed > 0 ? removed : null;
+    }
+    if (!next || !ours.some((t) => isSameTrack(next, t))) break;
+    await api.skipToNextTrack();
+    removed++;
+    // Espera o Spotify assumir a música pulada antes de ler a fila de novo —
+    // senão a leitura pode vir atrasada e pular uma música a mais.
+    for (let tries = 0; tries < 6; tries++) {
+      await wait(350);
+      const playing = (await api.getQueue().catch(() => null))?.currently_playing;
+      if (playing && playing.id !== undefined && isSameTrack(playing, { id: next.id, name: next.name, artist: next.artists?.[0]?.name })) break;
+    }
+  }
+  await api.pausePlayback().catch(() => {});
+  return removed;
+}
+
+function showEndRunStatus(text) {
+  el.endRunStatus.textContent = text;
+  el.endRunStatus.hidden = !text;
+}
+
+async function endRun() {
+  if (!runActive || !window.confirm(t("endRunConfirm"))) return;
+  // Para tudo da corrida antes de mexer na fila, pra nenhuma troca de faixa
+  // agendada mandar tocar outra música no meio da limpeza.
+  runActive = false;
+  runPaused = false;
+  ++playRequestSeq;
+  clearTimeout(endOfTrackTimer);
+  clearInterval(bootstrapTimer);
+  clearInterval(displayTimer);
+  clearCadenceWaitHint();
+  tracker?.stop();
+  stopAudiblePulse();
+  releaseWakeLock();
+  showRunError("");
+  hideNoDeviceLink();
+  showEndRunStatus(t("endRunCleaning"));
+
+  let removed = null;
+  try {
+    removed = await clearRunbeatQueue();
+  } catch (err) {
+    console.warn("Falha ao limpar a fila do Spotify:", err.message);
+  }
+  await api.pausePlayback().catch(() => {});
+  queuedReserve = [];
+  queuedThisRun = [];
+  currentEffectiveBpm = null;
+  updateBpmRatioBadge(null);
+  showEndRunStatus(removed === null ? t("endRunFailed") : removed > 0 ? t("endRunDone") : t("endRunDoneNothing"));
+
+  // Volta o player pro estado "pronto pra começar": Play em destaque, sem
+  // Anterior/Próxima nem Faixa Bônus até a próxima corrida.
+  setPlayPauseIcon(false);
+  el.prevBtn.hidden = true;
+  el.nextBtn.hidden = true;
+  el.playPauseBtn.classList.add("is-attention");
+  el.warmupRow.hidden = false;
+  updateBoostUi();
+}
+
 async function skipToNext() {
   clearTimeout(endOfTrackTimer);
   await playNextAndSchedule();
@@ -1460,6 +1545,7 @@ function startRun() {
   showRunError("");
   hideNoDeviceLink();
   el.warmupRow.hidden = true;
+  showEndRunStatus("");
   // A corrida já começou — Play/Pause virou o controle principal da tela,
   // não faz mais sentido ficar esmaecido (mesmo se o usuário nunca tiver
   // usado o "Spotify sync") nem pulsando (já foi apertado, não precisa mais
@@ -1720,6 +1806,9 @@ async function init() {
     }
   });
 
+  el.endRunBtn.addEventListener("click", () => {
+    endRun().catch((err) => showRunError(err.message));
+  });
   el.nextBtn.addEventListener("click", () => {
     skipToNext().catch((err) => showRunError(err.message));
   });

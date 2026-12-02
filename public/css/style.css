@@ -3079,6 +3079,12 @@ html[data-player-state="ready"] .help-btn {
   display: inline-block;
 }
 
+/* Durante a corrida, a linha discreta oferece "Encerrar treino" (ver endRun
+   em app.js). */
+#card-run[data-player-state="running"] #player-end-run {
+  display: inline-block;
+}
+
 #card-run[data-player-state] .boost-section {
   grid-area: boost;
   margin: 0;

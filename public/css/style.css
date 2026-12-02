@@ -3872,7 +3872,7 @@ html[data-player-state="ready"] .help-btn {
 
 .coach-howto-step img {
   display: block;
-  width: min(236px, 70%);
+  width: min(260px, 86%);
   height: auto;
   align-self: center;
   border-radius: 14px;

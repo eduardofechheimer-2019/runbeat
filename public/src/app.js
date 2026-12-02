@@ -1359,17 +1359,57 @@ async function saveBoostTrack() {
   }
 }
 
-// No iPhone, chacoalhar o aparelho oferece "Desfazer colagem" (Agitar para
-// Desfazer) enquanto houver uma colagem no histórico de edição da página —
-// e correndo o celular chacoalha o tempo todo. Limpar o valor não apaga esse
-// histórico; trocar o campo por um novo (e tirar o foco) apaga.
+// No iPhone, chacoalhar o aparelho oferece "Desfazer colagem/digitação"
+// (Agitar para Desfazer) enquanto houver uma edição de texto no histórico
+// da página — e correndo o celular chacoalha o tempo todo (o aviso ainda
+// trava a página enquanto está aberto). Por isso o link não é colado nem
+// digitado no campo: o botão "Colar link" lê a área de transferência e o
+// app preenche o campo por código, o que não entra nesse histórico.
+// Só se o navegador não deixar ler a área de transferência o campo é
+// liberado para colar à mão (e aí "Salvar").
+let boostManual = false;
+
+async function onBoostButton() {
+  if (boostManual) {
+    await saveBoostTrack();
+    return;
+  }
+  let text = "";
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    enableBoostManual();
+    return;
+  }
+  el.boostTrackInput.value = (text || "").trim();
+  await saveBoostTrack();
+}
+
+function enableBoostManual() {
+  boostManual = true;
+  el.boostTrackInput.readOnly = false;
+  el.boostSaveBtn.dataset.i18n = "boostSaveBtn";
+  el.boostSaveBtn.textContent = t("boostSaveBtn");
+  el.boostTrackInput.focus();
+}
+
 function resetBoostInput() {
   const old = el.boostTrackInput;
   old.blur();
   const fresh = old.cloneNode(false);
   fresh.value = "";
+  fresh.readOnly = true;
   old.replaceWith(fresh);
   el.boostTrackInput = fresh;
+  fresh.addEventListener("click", onBoostInputTap);
+  boostManual = false;
+  el.boostSaveBtn.dataset.i18n = "boostPasteBtn";
+  el.boostSaveBtn.textContent = t("boostPasteBtn");
+}
+
+// Tocar no campo (só leitura) faz o mesmo que "Colar link".
+function onBoostInputTap() {
+  if (!boostManual) onBoostButton();
 }
 
 function forgetBoostTrack() {
@@ -1741,8 +1781,9 @@ async function init() {
   });
 
   el.boostSaveBtn.addEventListener("click", () => {
-    saveBoostTrack();
+    onBoostButton();
   });
+  el.boostTrackInput.addEventListener("click", onBoostInputTap);
   el.boostChangeBtn.addEventListener("click", forgetBoostTrack);
   el.boostBtn.addEventListener("click", () => {
     triggerBoost();

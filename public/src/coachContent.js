@@ -74,7 +74,7 @@ const PT = [
     title: "Faixa bônus",
     msgs: [
       { t: "text", html: "Você tem uma música que lhe faz correr mesmo quando seu gás acaba? Guarde ela na <b>Faixa Bônus</b>." },
-      { t: "bonus", placeholder: "open.spotify.com/track/…", save: "Salvar", play: "Faixa Bônus" },
+      { t: "bonus", placeholder: "open.spotify.com/track/…", save: "Colar link", play: "Faixa Bônus" },
       { t: "text", html: "<button type=\"button\" class=\"coach-inline-link\" data-action=\"bonus-howto\">Cole o link</button> da música do Spotify e salve. Na corrida, toque em <b>Faixa Bônus</b> e ela entra na hora." },
       { t: "user", html: "E depois que ela acaba?" },
       { t: "text", html: "Eu volto a escolher pelo seu ritmo, como antes. A bônus fica guardada para a próxima vez." },
@@ -163,7 +163,7 @@ const EN = [
     title: "Bonus track",
     msgs: [
       { t: "text", html: "Got a song that keeps you running even when you're out of gas? Save it as your <b>Bonus Track</b>." },
-      { t: "bonus", placeholder: "open.spotify.com/track/…", save: "Save", play: "Bonus Track" },
+      { t: "bonus", placeholder: "open.spotify.com/track/…", save: "Paste link", play: "Bonus Track" },
       { t: "text", html: "<button type=\"button\" class=\"coach-inline-link\" data-action=\"bonus-howto\">Paste the Spotify song link</button> and save. During the run, tap <b>Bonus Track</b> and it plays right away." },
       { t: "user", html: "And after it ends?" },
       { t: "text", html: "I go back to picking by your pace, as before. The bonus stays saved for next time." },

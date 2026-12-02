@@ -87,6 +87,7 @@ const translations = {
 
     boostInputPlaceholder: "Link da faixa bônus",
     boostSaveBtn: "Salvar",
+    boostPasteBtn: "Colar link",
     boostChangeBtn: "Trocar",
     boostBtn: "Faixa Bônus",
     boostTrackSource: "Faixa bônus",
@@ -132,7 +133,7 @@ const translations = {
     howtoSubtitle: "Como pegar o link da música",
     howtoStep1: "No Spotify, busque a música e toque em <b>···</b> ao lado dela.",
     howtoStep2: "No menu que abrir, toque em <b>Compartilhar</b> (Share).",
-    howtoStep3: "Toque em <b>Copiar link</b> (Copy link). Volte ao RunBeat, cole no campo da Faixa Bônus e toque em <b>Salvar</b>.",
+    howtoStep3: "Toque em <b>Copiar link</b> (Copy link). Volte ao RunBeat e toque em <b>Colar link</b>, na Faixa Bônus.",
     howtoBack: "Voltar à conversa",
     guideStepLabel: "CONFIGURAÇÃO · {n} DE 3",
     guideLastLabel: "ÚLTIMO PASSO",
@@ -237,6 +238,7 @@ const translations = {
 
     boostInputPlaceholder: "Bonus track link",
     boostSaveBtn: "Save",
+    boostPasteBtn: "Paste link",
     boostChangeBtn: "Change",
     boostBtn: "Bonus Track",
     boostTrackSource: "Bonus track",
@@ -282,7 +284,7 @@ const translations = {
     howtoSubtitle: "How to get the song link",
     howtoStep1: "In Spotify, search for the song and tap <b>···</b> next to it.",
     howtoStep2: "In the menu that opens, tap <b>Share</b>.",
-    howtoStep3: "Tap <b>Copy link</b>. Go back to RunBeat, paste it in the Bonus Track field and tap <b>Save</b>.",
+    howtoStep3: "Tap <b>Copy link</b>. Go back to RunBeat and tap <b>Paste link</b>, in the Bonus Track section.",
     howtoBack: "Back to the chat",
     guideStepLabel: "SETUP · {n} OF 3",
     guideLastLabel: "LAST STEP",

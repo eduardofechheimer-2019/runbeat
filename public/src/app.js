@@ -1350,13 +1350,26 @@ async function saveBoostTrack() {
     }
     boostTrack = tracks[0];
     localStorage.setItem(STORAGE_KEYS.boostTrack, JSON.stringify(boostTrack));
-    el.boostTrackInput.value = "";
+    resetBoostInput();
     updateBoostUi();
   } catch (err) {
     showBoostError(t("genericErrorPrefix", { message: err.message }));
   } finally {
     el.boostSaveBtn.disabled = false;
   }
+}
+
+// No iPhone, chacoalhar o aparelho oferece "Desfazer colagem" (Agitar para
+// Desfazer) enquanto houver uma colagem no histórico de edição da página —
+// e correndo o celular chacoalha o tempo todo. Limpar o valor não apaga esse
+// histórico; trocar o campo por um novo (e tirar o foco) apaga.
+function resetBoostInput() {
+  const old = el.boostTrackInput;
+  old.blur();
+  const fresh = old.cloneNode(false);
+  fresh.value = "";
+  old.replaceWith(fresh);
+  el.boostTrackInput = fresh;
 }
 
 function forgetBoostTrack() {

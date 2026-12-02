@@ -19,6 +19,8 @@ const el = {
   welcome: document.getElementById("coach-welcome"),
   chat: document.getElementById("coach-chat"),
   topics: document.getElementById("coach-topics"),
+  howto: document.getElementById("coach-howto"),
+  howtoBack: document.getElementById("coach-howto-back"),
   start: document.getElementById("coach-start"),
   setupOnly: document.getElementById("coach-setup-only"),
   topicLabel: document.getElementById("coach-topic-label"),
@@ -55,6 +57,7 @@ function showView(view) {
   el.welcome.hidden = view !== "welcome";
   el.chat.hidden = view !== "chat";
   el.topics.hidden = view !== "topics";
+  el.howto.hidden = view !== "howto";
 }
 
 function closeOverlay() {
@@ -259,7 +262,18 @@ export function initOnboarding() {
     if (mode === "single") showTopicList();
     else goToSetup();
   });
-  el.messages.addEventListener("click", revealAll);
+  // "Cole o link" (tema Faixa bônus) abre o passo a passo de como pegar o
+  // link no Spotify; "Voltar à conversa" volta pro tema como estava.
+  el.messages.addEventListener("click", (event) => {
+    if (event.target.closest('[data-action="bonus-howto"]')) {
+      revealAll();
+      showView("howto");
+      el.howto.querySelector(".coach-howto-list").scrollTop = 0;
+      return;
+    }
+    revealAll();
+  });
+  el.howtoBack.addEventListener("click", () => showView("chat"));
   el.topicsClose.addEventListener("click", closeOverlay);
   el.topicsAll.addEventListener("click", startCoach);
   initSettings();

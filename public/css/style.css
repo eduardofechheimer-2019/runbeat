@@ -3823,3 +3823,58 @@ html[data-player-state="ready"] .help-btn {
   align-self: flex-start;
   padding: 0;
 }
+
+/* "Cole o link" no tema Faixa bônus: abre o passo a passo (#coach-howto). */
+.coach-inline-link {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--rb-yellow);
+  font: inherit;
+  font-weight: var(--rb-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.coach-howto-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.coach-howto-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: #252c34;
+}
+
+.coach-howto-step p {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.coach-howto-step img {
+  display: block;
+  width: min(260px, 86%);
+  height: auto;
+  align-self: center;
+  border-radius: 14px;
+  border: 1px solid var(--rb-border);
+}

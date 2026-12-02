@@ -161,10 +161,13 @@ aplica a mudança ao apertar "Continuar" (só então a música troca, e só se o
 modo/ritmo mudou de fato; a corrida não reinicia do zero); trocar as músicas refaz a análise de BPM e passa
 de novo pelo cartão de ritmo antes de voltar pra corrida.
 
-Na primeira visita, um tutorial guiado (5 passos) também explica esse fluxo
-antes de qualquer coisa — dá pra pular a qualquer momento ("Pular") e
-reabrir depois tocando no botão **"?"** no canto superior direito do
-cabeçalho. Cartões que dependem de uma escolha anterior (Nível dentro de
+Na primeira visita, uma tela de boas-vindas oferece **"Conhecer o RunBeat"**
+(um coach em formato de chat, 7 temas: o que é o RunBeat, SPM = BPM, escala
+1:1 e 1:2, RunBeat ⇄ Spotify, marca-passo, faixa bônus e tela bloqueada —
+roteiro em `coachContent.js`) ou **"Só configurar"**. Os dois terminam no
+guia da configuração (`guide.js`): o passo da vez é destacado no próprio
+app, com um balão do coach, até o Play. Depois, a engrenagem → "Ver
+tutorial novamente" abre a lista de temas pra rever só o que quiser. Cartões que dependem de uma escolha anterior (Nível dentro de
 Ritmo fixo, Gêneros dentro do Catálogo RunBeat) aparecem visualmente
 recuados/indentados, com uma barra de destaque, dentro do controle do qual
 dependem.
@@ -409,7 +412,9 @@ runbeat/
         ├── catalogSource.js   # carrega o Catálogo RunBeat (BPM pré-resolvido, filtro por gênero)
         ├── cadence.js         # detecção de passos via acelerômetro
         ├── matcher.js         # escolhe a faixa certa pra cadência atual
-        ├── onboarding.js      # tutorial guiado da primeira vez (e botão "?")
+        ├── onboarding.js      # tutorial: boas-vindas, coach em chat e lista de temas
+        ├── coachContent.js    # roteiro dos 7 temas do coach (pt/en)
+        ├── guide.js           # guia da configuração com destaques sobre o app
         ├── i18n.js            # dicionário PT/EN e troca de idioma
         └── app.js             # orquestra a UI e o loop de matching
 ```

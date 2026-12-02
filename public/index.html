@@ -302,107 +302,71 @@
   </div>
 </div>
 
-<div id="onboarding-overlay" class="onboarding-overlay" hidden>
-  <div class="onboarding-card">
-    <header class="onboarding-header">
-      <div class="onboarding-brand">
-        <img src="img/logo-mark.png" alt="" class="onboarding-brand-logo" />
-        <span class="onboarding-brand-name">RunBeat</span>
+<!-- Tutorial (ver onboarding.js): boas-vindas, coach em chat (7 temas) e
+     lista de temas pra rever. A configuração em si é guiada por destaques
+     sobre o próprio app (ver guide.js e #guide-layer abaixo). -->
+<div id="onboarding-overlay" class="coach-overlay" hidden>
+  <section id="coach-welcome" class="coach-welcome">
+    <span class="coach-wordmark">RunBeat</span>
+    <div class="coach-welcome-main">
+      <div class="coach-logo-ring"><img src="img/logo-mark.png" alt="" /></div>
+      <h1 class="coach-welcome-title" data-i18n-html="coachWelcomeTitle"><span class="coach-hl">A música</span> certa<br>na hora certa</h1>
+      <p class="coach-welcome-body" data-i18n="coachWelcomeBody">Sou o coach do RunBeat. Posso te mostrar como tudo funciona antes da primeira corrida.</p>
+    </div>
+    <div class="coach-welcome-actions">
+      <button type="button" id="coach-start" class="coach-cta coach-cta-big"><span data-i18n="coachStart">Conhecer o RunBeat</span><small data-i18n="coachStartHint">cerca de 2 min (recomendado)</small></button>
+      <button type="button" id="coach-setup-only" class="coach-secondary" data-i18n="coachSetupOnly">Só configurar</button>
+      <p class="coach-welcome-note"><span data-i18n="coachReviewNote">Você pode rever qualquer tema depois</span> <svg class="coach-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"/><circle cx="12" cy="12" r="3"/></svg></p>
+    </div>
+  </section>
+
+  <section id="coach-chat" class="coach-chat" hidden>
+    <header class="coach-header">
+      <div class="coach-header-row">
+        <div class="coach-avatar coach-avatar-lg"><img src="img/logo-mark.png" alt="" /></div>
+        <div class="coach-header-text">
+          <span class="coach-name">Coach RunBeat</span>
+          <span id="coach-topic-label" class="coach-topic-label"></span>
+        </div>
+        <button type="button" id="coach-skip" class="coach-link" data-i18n="coachSkipAll">Pular tudo</button>
+      </div>
+      <div id="coach-progress" class="coach-progress" aria-hidden="true"></div>
+    </header>
+    <div id="coach-messages" class="coach-messages" aria-live="polite"></div>
+    <footer class="coach-footer">
+      <button type="button" id="coach-next" class="coach-cta"></button>
+    </footer>
+  </section>
+
+  <section id="coach-topics" class="coach-chat" hidden>
+    <header class="coach-header">
+      <div class="coach-header-row">
+        <div class="coach-avatar coach-avatar-lg"><img src="img/logo-mark.png" alt="" /></div>
+        <div class="coach-header-text">
+          <span class="coach-name">Coach RunBeat</span>
+          <span class="coach-topic-label" data-i18n="coachTopicsSubtitle">Escolha um tema para rever</span>
+        </div>
+        <button type="button" id="coach-topics-close" class="coach-link" data-i18n="coachClose">Fechar</button>
       </div>
     </header>
+    <div id="coach-topic-list" class="coach-topic-list"></div>
+    <footer class="coach-footer">
+      <button type="button" id="coach-topics-all" class="coach-cta" data-i18n="coachSeeAll">Ver tudo do início</button>
+    </footer>
+  </section>
+</div>
 
-    <div class="onboarding-body">
-      <h2 class="onboarding-tutorial-title" data-i18n="onboardingTutorialLabel">Tutorial</h2>
-      <div class="onboarding-progress-row">
-        <span class="onboarding-progress" id="onboarding-progress" aria-hidden="true">1 / 7</span>
-        <div class="onboarding-dots">
-          <span class="onboarding-dot" data-dot="1"></span>
-          <span class="onboarding-dot" data-dot="2"></span>
-          <span class="onboarding-dot" data-dot="3"></span>
-          <span class="onboarding-dot" data-dot="4"></span>
-          <span class="onboarding-dot" data-dot="5"></span>
-          <span class="onboarding-dot" data-dot="6"></span>
-          <span class="onboarding-dot" data-dot="7"></span>
-        </div>
-      </div>
-
-      <div class="onboarding-frame">
-        <div class="onboarding-steps">
-
-          <div class="onboarding-step ob-step-welcome" data-step="1">
-            <p class="ob-lead" data-i18n="onboardingWelcome">Antes de começarmos, entenda o que é e como funciona o RunBeat</p>
-          </div>
-
-          <div class="onboarding-step" data-step="2" hidden>
-            <p class="ob-lead">
-              <span data-i18n="onboardingIntroLead">Com RunBeat a música vai seguir o seu ritmo.</span>
-              <span class="onboarding-highlight" data-i18n="onboardingIntroSecret">O segredo? …</span>
-            </p>
-          </div>
-
-          <div class="onboarding-step ob-step-bpm" data-step="3" hidden>
-            <p class="ob-bpm-title">BPM = SPM</p>
-            <div class="ob-bpm-equation">
-              <span class="ob-bpm-term" data-i18n-html="onboardingBpmTerm">Batidas<br>por minuto</span>
-              <span class="ob-bpm-equals" aria-hidden="true">=</span>
-              <span class="ob-bpm-term" data-i18n-html="onboardingSpmTerm">Passos<br>por minuto</span>
-            </div>
-            <p class="ob-body" data-i18n="onboardingBpmBody">O RunBeat vai tocar músicas com a batida no ritmo da sua corrida.</p>
-            <p class="ob-see-how onboarding-highlight" data-i18n="onboardingSeeHow">Veja como configurar o RunBeat para sua corrida, em 3 passos…</p>
-          </div>
-
-          <div class="onboarding-step" data-step="4" hidden>
-            <p class="ob-step-title" data-i18n="onboardingStep1Title">1. Conectar ao Spotify</p>
-            <div class="ob-demo ob-demo-card" inert aria-hidden="true">
-              <div class="ob-demo-flow"><span class="ob-demo-flow-item is-active"><span class="ob-demo-flow-num">1</span> Spotify</span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item"><span class="ob-demo-flow-num">2</span></span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item"><span class="ob-demo-flow-num">3</span></span></div>
-              <span class="ob-demo-cta" data-i18n="connectBtn">Conectar ao Spotify</span>
-            </div>
-            <p class="ob-note" data-i18n="onboardingStep1Note">*Caso o app Spotify esteja ativo, esta etapa será concluída automaticamente.</p>
-          </div>
-
-          <div class="onboarding-step" data-step="5" hidden>
-            <p class="ob-step-title" data-i18n="onboardingStep2Title">2. Selecione as Playlists</p>
-            <div class="ob-demo ob-demo-card" inert aria-hidden="true">
-              <div class="ob-demo-flow"><span class="ob-demo-flow-item is-done"><span class="ob-demo-flow-num">✓</span></span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item is-active"><span class="ob-demo-flow-num">2</span> Playlists</span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item"><span class="ob-demo-flow-num">3</span></span></div>
-              <span class="ob-demo-hint" data-i18n="step2Title">Escolha suas playlists</span>
-              <span class="ob-demo-field" data-i18n="onboardingDemoPlaylists">1 playlist</span>
-              <div class="ob-demo-nested">
-                <span class="ob-demo-label" data-i18n="catalogGenresLabel">Gêneros RunBeat</span>
-                <span class="ob-demo-field" data-i18n="onboardingDemoGenres">3 gêneros</span>
-              </div>
-              <span class="ob-demo-cta" data-i18n="onboardingDemoLoadTracks">Carregar faixas</span>
-            </div>
-          </div>
-
-          <div class="onboarding-step" data-step="6" hidden>
-            <p class="ob-step-title" data-i18n="onboardingStep3Title">3. Escolha o ritmo</p>
-            <div class="ob-demo ob-demo-card" inert aria-hidden="true">
-              <div class="ob-demo-flow"><span class="ob-demo-flow-item is-done"><span class="ob-demo-flow-num">✓</span></span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item is-done"><span class="ob-demo-flow-num">✓</span></span><span class="ob-demo-flow-sep"></span><span class="ob-demo-flow-item is-active"><span class="ob-demo-flow-num">3</span> <span data-i18n="paceLabel">Ritmo</span></span></div>
-              <span class="ob-demo-hint" data-i18n="step3Title">Escolha seu ritmo</span>
-              <span class="ob-demo-field" data-i18n="modeFixed">Ritmo fixo</span>
-              <div class="ob-demo-nested">
-                <span class="ob-demo-label" data-i18n="paceLevelLabel">Nível</span>
-                <span class="ob-demo-field">Easy Pace (60–119 bpm)</span>
-              </div>
-              <span class="ob-demo-cta" data-i18n="continueBtn">Continuar</span>
-            </div>
-          </div>
-
-          <div class="onboarding-step ob-step-done" data-step="7" hidden>
-            <p class="ob-lead ob-lead-sm" data-i18n-html="onboardingDone">Pronto. Tutorial concluído. <span class="onboarding-highlight">Bora começar.</span></p>
-            <div class="ob-runner" aria-hidden="true">
-              <img src="img/onboarding-runner.png" alt="" class="onboarding-runner-img" />
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <div class="onboarding-actions">
-        <button id="onboarding-next" type="button" class="rb-cta"></button>
-        <button id="onboarding-skip" class="onboarding-skip" type="button" data-i18n="onboardingSkip">Pular</button>
-      </div>
+<!-- Guia da configuração: destaca o passo da vez no próprio app, com um
+     balão do coach (ver guide.js). Não bloqueia toques no app. -->
+<div id="guide-layer" class="guide-layer" hidden>
+  <div id="guide-ring" class="guide-ring"></div>
+  <div id="guide-balloon" class="guide-balloon" role="status">
+    <div class="guide-balloon-head">
+      <div class="coach-avatar"><img src="img/logo-mark.png" alt="" /></div>
+      <span id="guide-step-label" class="guide-step-label"></span>
     </div>
+    <p id="guide-text" class="guide-text"></p>
+    <button type="button" id="guide-exit" class="coach-link" data-i18n="guideExit">Sair do guia</button>
   </div>
 </div>
 

@@ -1,35 +1,34 @@
 import { STORAGE_KEYS } from "./config.js";
-import { t, onLanguageChange } from "./i18n.js";
+import { t, getLang, onLanguageChange } from "./i18n.js";
+import { coachTopics } from "./coachContent.js";
+import { startGuide, initGuide } from "./guide.js";
 
-const TOTAL_STEPS = 7;
-let currentStep = 1;
+// Tutorial em três partes:
+//   1. Boas-vindas (só na primeira vez): "Conhecer o RunBeat" abre o coach;
+//      "Só configurar" vai direto pro guia da configuração.
+//   2. Coach em chat: 7 temas (ver coachContent.js), cada um com mensagens
+//      que aparecem uma a uma. "Pular tudo" vai pro guia.
+//   3. Guia da configuração (ver guide.js): destaques sobre o próprio app.
+// Depois, a engrenagem → "Ver tutorial novamente" abre a lista de temas pra
+// rever só o que quiser.
 
-// Transição entre etapas: só o conteúdo da moldura desliza (a etapa atual
-// sai por um lado enquanto a próxima entra pelo outro); título "Tutorial",
-// contador, dots e botões ficam parados. Enquanto a transição roda, novos
-// pedidos de navegação são ignorados — evita pular etapa com toque duplo
-// ou swipe + toque. Duração casada com --ob-slide-duration no CSS; o
-// timeout é só uma rede de segurança caso animationend não dispare.
-const SLIDE_MS = 300;
-let transition = null;
-
-// Swipe: deslocamento horizontal mínimo (px ou fração da largura, o que for
-// maior) e quanto o eixo X precisa dominar o Y pra contar como troca de
-// etapa — arrasto curto, diagonal ou vertical (scroll) não troca nada.
-const SWIPE_MIN_PX = 56;
-const SWIPE_MIN_WIDTH_RATIO = 0.18;
-const SWIPE_AXIS_RATIO = 1.5;
-
-const ANIM_CLASSES = ["ob-enter-right", "ob-enter-left", "ob-leave-left", "ob-leave-right"];
+const LOGO = "img/logo-mark.png";
 
 const el = {
   overlay: document.getElementById("onboarding-overlay"),
-  stepsArea: document.querySelector(".onboarding-steps"),
-  steps: document.querySelectorAll(".onboarding-step"),
-  dots: document.querySelectorAll(".onboarding-dot"),
-  progress: document.getElementById("onboarding-progress"),
-  nextBtn: document.getElementById("onboarding-next"),
-  skipBtn: document.getElementById("onboarding-skip"),
+  welcome: document.getElementById("coach-welcome"),
+  chat: document.getElementById("coach-chat"),
+  topics: document.getElementById("coach-topics"),
+  start: document.getElementById("coach-start"),
+  setupOnly: document.getElementById("coach-setup-only"),
+  topicLabel: document.getElementById("coach-topic-label"),
+  progress: document.getElementById("coach-progress"),
+  messages: document.getElementById("coach-messages"),
+  next: document.getElementById("coach-next"),
+  skip: document.getElementById("coach-skip"),
+  topicList: document.getElementById("coach-topic-list"),
+  topicsClose: document.getElementById("coach-topics-close"),
+  topicsAll: document.getElementById("coach-topics-all"),
   helpBtn: document.getElementById("help-btn"),
   settingsModal: document.getElementById("settings-modal"),
   settingsClose: document.getElementById("settings-modal-close"),
@@ -38,131 +37,190 @@ const el = {
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const stepEl = (n) => el.overlay.querySelector(`.onboarding-step[data-step="${n}"]`);
+// Estado do chat: tema atual, quantas mensagens já apareceram e o modo
+// ("full" = sequência dos 7 temas; "single" = rever um tema pela lista).
+let topicIdx = 0;
+let shown = 0;
+let mode = "full";
+let typingTimer = null;
 
-// Rótulo do CTA principal: "Próximo" nas etapas 1–6 e "Início" só na
-// última — único lugar que precisa saber em que etapa está.
-function ctaLabelFor(step) {
-  return step === TOTAL_STEPS ? t("onboardingFinish") : t("onboardingNext");
-}
+const topicsNow = () => coachTopics(getLang());
 
-function renderChrome(n) {
-  for (const dot of el.dots) {
-    dot.classList.toggle("active", Number(dot.dataset.dot) === n);
-  }
-  el.progress.textContent = `${n} / ${TOTAL_STEPS}`;
-  el.nextBtn.textContent = ctaLabelFor(n);
-}
-
-function clearAnimation(step) {
-  step.classList.remove(...ANIM_CLASSES);
-}
-
-function finishTransition() {
-  if (!transition) return;
-  const { leaving, entering, timer } = transition;
-  clearTimeout(timer);
-  if (leaving) {
-    leaving.hidden = true;
-    clearAnimation(leaving);
-  }
-  clearAnimation(entering);
-  transition = null;
-}
-
-// Mostra a etapa n. "direction" decide de que lado ela entra: "forward"
-// (pela direita, a atual sai pela esquerda) ou "back" (o contrário).
-// "fromNothing" = abertura do tutorial: só a etapa 1 entra, nada sai.
-function showStep(n, direction, { fromNothing = false } = {}) {
-  const entering = stepEl(n);
-  const leaving = fromNothing ? null : stepEl(currentStep);
-  currentStep = n;
-  renderChrome(n);
-
-  for (const step of el.steps) {
-    if (step !== entering && step !== leaving) {
-      step.hidden = true;
-      clearAnimation(step);
-    }
-  }
-  entering.hidden = false;
-
-  if (reducedMotion.matches) {
-    if (leaving && leaving !== entering) leaving.hidden = true;
-    return;
-  }
-
-  const forward = direction !== "back";
-  entering.classList.add(forward ? "ob-enter-right" : "ob-enter-left");
-  if (leaving && leaving !== entering) {
-    leaving.classList.add(forward ? "ob-leave-left" : "ob-leave-right");
-  }
-  transition = {
-    leaving: leaving !== entering ? leaving : null,
-    entering,
-    timer: setTimeout(finishTransition, SLIDE_MS + 80),
-  };
-  entering.addEventListener("animationend", finishTransition, { once: true });
-}
-
-function goToStep(n) {
-  if (transition) return;
-  if (n < 1 || n > TOTAL_STEPS || n === currentStep) return;
-  showStep(n, n < currentStep ? "back" : "forward");
-}
-
-function showOnboarding() {
-  finishTransition();
-  el.overlay.hidden = false;
-  showStep(1, "forward", { fromNothing: true });
-}
-
-function completeOnboarding() {
-  finishTransition();
+function markSeen() {
   localStorage.setItem(STORAGE_KEYS.onboardingSeen, "1");
+}
+
+function showView(view) {
+  el.overlay.hidden = false;
+  el.welcome.hidden = view !== "welcome";
+  el.chat.hidden = view !== "chat";
+  el.topics.hidden = view !== "topics";
+}
+
+function closeOverlay() {
+  clearTimeout(typingTimer);
   el.overlay.hidden = true;
 }
 
-// Swipe horizontal entre etapas (Pointer Events). A área das etapas tem
-// touch-action: pan-y, então o navegador continua dono do scroll vertical
-// (um arrasto vertical vira pointercancel e é descartado) e só o gesto
-// horizontal chega inteiro aqui. Gestos que começam num botão são
-// ignorados; nas pontas (etapa 1 pra trás, etapa 7 pra frente) o gesto não
-// faz nada — nunca conclui o onboarding sozinho.
-function initSwipe() {
-  let start = null;
+// --- Mensagens ---
 
-  const reset = () => {
-    start = null;
-  };
+const ICONS = {
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  phone: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 17h2"/>',
+  next: '<path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/>',
+};
 
-  el.stepsArea.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button > 0) return;
-    if (event.target.closest("button, a, input, select, textarea")) return;
-    start = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  });
-
-  el.stepsArea.addEventListener("pointerup", (event) => {
-    if (!start || event.pointerId !== start.id) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    reset();
-
-    const minDistance = Math.max(SWIPE_MIN_PX, el.stepsArea.clientWidth * SWIPE_MIN_WIDTH_RATIO);
-    if (Math.abs(dx) < minDistance) return;
-    if (Math.abs(dx) < Math.abs(dy) * SWIPE_AXIS_RATIO) return;
-
-    if (dx < 0) goToStep(currentStep + 1);
-    else goToStep(currentStep - 1);
-  });
-
-  el.stepsArea.addEventListener("pointercancel", reset);
-  el.stepsArea.addEventListener("lostpointercapture", reset);
+function bubbleHtml(msg) {
+  switch (msg.t) {
+    case "clock":
+      return `<span class="coach-card-caption">${msg.caption}</span>
+        <div class="coach-clock">
+          <div><span class="coach-clock-num">164</span><span class="coach-clock-label">${msg.spm}</span></div>
+          <span class="coach-clock-eq">=</span>
+          <div><span class="coach-clock-num coach-hl">164</span><span class="coach-clock-label">${msg.bpm}</span></div>
+        </div>`;
+    case "ratio":
+      return `<div class="coach-ratio">
+          <div><span class="coach-ratio-big">1:1</span><span class="coach-ratio-text">${msg.one}</span><b>80 BPM</b></div>
+          <div><span class="coach-ratio-big">1:2</span><span class="coach-ratio-text">${msg.two}</span><b>160 BPM</b></div>
+        </div>`;
+    case "steps":
+      return `<ol class="coach-steps">${msg.items.map((item, i) => `<li><span class="coach-step-num">${i + 1}</span><span>${item}</span></li>`).join("")}</ol>`;
+    case "pacer":
+      return `<div class="coach-pacer"><span>${msg.label}</span><span class="coach-switch" aria-hidden="true"></span></div>
+        <div class="coach-pulse"><i></i><i class="dim"></i><i></i><i class="dim"></i><i></i><span>${msg.caption}</span></div>`;
+    case "bonus":
+      return `<div class="coach-bonus-field">${msg.placeholder}</div>
+        <div class="coach-bonus-actions"><span class="coach-bonus-save">${msg.save}</span><span class="coach-bonus-play">${msg.play}</span></div>`;
+    case "lock":
+      return `<ul class="coach-lock">${msg.items
+        .map((item) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[item.icon]}</svg><span>${item.html}</span></li>`)
+        .join("")}</ul>`;
+    default:
+      return msg.html;
+  }
 }
 
-// Configurações: a engrenagem abre um painel próprio (não o tutorial
-// direto); o tutorial só reabre pela opção explícita "Ver tutorial
-// novamente", na etapa 1, sem mexer em runbeat_onboarding_seen.
+// Cada mensagem do coach vira uma linha com avatar; o avatar só aparece na
+// última mensagem de cada sequência do coach (como num app de chat).
+function appendMessage(msg) {
+  if (msg.t === "user") {
+    const row = document.createElement("div");
+    row.className = "coach-msg coach-msg-user";
+    row.innerHTML = msg.html;
+    el.messages.appendChild(row);
+    return;
+  }
+  const prev = el.messages.lastElementChild;
+  if (prev?.classList.contains("coach-row")) prev.classList.add("is-followed");
+  const row = document.createElement("div");
+  row.className = "coach-row";
+  row.innerHTML = `<div class="coach-avatar"><img src="${LOGO}" alt="" /></div>
+    <div class="coach-msg coach-msg-coach${msg.t !== "text" ? " coach-msg-card" : ""}${msg.accent ? " is-accent" : ""}">${bubbleHtml(msg)}</div>`;
+  el.messages.appendChild(row);
+}
+
+function scrollToEnd() {
+  el.messages.scrollTop = el.messages.scrollHeight;
+}
+
+function typingDelay(msg) {
+  if (reducedMotion.matches) return 0;
+  const len = (msg.html || "").replace(/<[^>]+>/g, "").length;
+  return msg.t === "user" ? 700 : Math.min(450 + len * 14, 1600);
+}
+
+function updateFooter() {
+  const msgs = topicsNow()[topicIdx].msgs;
+  const done = shown >= msgs.length;
+  el.next.disabled = !done;
+  if (!done) el.next.textContent = "…";
+  else if (mode === "single") el.next.textContent = t("coachBackToTopics");
+  else el.next.textContent = topicIdx === topicsNow().length - 1 ? t("coachSetupNow") : t("coachNext");
+}
+
+function showNextMessage() {
+  const msgs = topicsNow()[topicIdx].msgs;
+  if (shown >= msgs.length) return;
+  appendMessage(msgs[shown]);
+  shown++;
+  scrollToEnd();
+  updateFooter();
+  if (shown < msgs.length) typingTimer = setTimeout(showNextMessage, typingDelay(msgs[shown]));
+}
+
+// Toque na conversa: mostra o resto do tema de uma vez (pra quem lê rápido).
+function revealAll() {
+  clearTimeout(typingTimer);
+  const msgs = topicsNow()[topicIdx].msgs;
+  while (shown < msgs.length) appendMessage(msgs[shown++]);
+  scrollToEnd();
+  updateFooter();
+}
+
+function renderHeader() {
+  const topics = topicsNow();
+  el.topicLabel.textContent = t("coachTopicLabel", { n: topicIdx + 1, total: topics.length, title: topics[topicIdx].title });
+  el.progress.innerHTML = topics.map((_, i) => `<span class="${i <= topicIdx ? "is-done" : ""}"></span>`).join("");
+  el.progress.hidden = mode === "single";
+  el.skip.textContent = mode === "single" ? t("coachBackToTopics") : t("coachSkipAll");
+}
+
+function openTopic(idx, { instant = false } = {}) {
+  clearTimeout(typingTimer);
+  topicIdx = idx;
+  shown = 0;
+  el.messages.innerHTML = "";
+  showView("chat");
+  renderHeader();
+  if (instant) revealAll();
+  else typingTimer = setTimeout(showNextMessage, reducedMotion.matches ? 0 : 250);
+  updateFooter();
+}
+
+function startCoach() {
+  mode = "full";
+  openTopic(0);
+}
+
+function goToSetup() {
+  markSeen();
+  closeOverlay();
+  startGuide();
+}
+
+function onNext() {
+  if (el.next.disabled) return;
+  if (mode === "single") {
+    showTopicList();
+    return;
+  }
+  if (topicIdx < topicsNow().length - 1) openTopic(topicIdx + 1);
+  else goToSetup();
+}
+
+// --- Lista de temas (rever) ---
+
+function showTopicList() {
+  clearTimeout(typingTimer);
+  el.topicList.innerHTML = "";
+  topicsNow().forEach((topic, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "coach-topic-row";
+    btn.innerHTML = `<span class="coach-step-num">${i + 1}</span><span>${topic.title}</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+    btn.addEventListener("click", () => {
+      mode = "single";
+      openTopic(i);
+    });
+    el.topicList.appendChild(btn);
+  });
+  showView("topics");
+}
+
+// --- Configurações (engrenagem) ---
+
 function openSettings() {
   el.settingsModal.hidden = false;
   el.replayTutorialBtn.focus({ preventScroll: true });
@@ -186,26 +244,33 @@ function initSettings() {
   });
   el.replayTutorialBtn.addEventListener("click", () => {
     closeSettings();
-    showOnboarding();
+    showTopicList();
   });
 }
 
 export function initOnboarding() {
-  el.nextBtn.addEventListener("click", () => {
-    if (transition) return;
-    if (currentStep >= TOTAL_STEPS) completeOnboarding();
-    else goToStep(currentStep + 1);
+  el.start.addEventListener("click", () => {
+    markSeen();
+    startCoach();
   });
-  el.skipBtn.addEventListener("click", completeOnboarding);
-  initSwipe();
+  el.setupOnly.addEventListener("click", goToSetup);
+  el.next.addEventListener("click", onNext);
+  el.skip.addEventListener("click", () => {
+    if (mode === "single") showTopicList();
+    else goToSetup();
+  });
+  el.messages.addEventListener("click", revealAll);
+  el.topicsClose.addEventListener("click", closeOverlay);
+  el.topicsAll.addEventListener("click", startCoach);
   initSettings();
+  initGuide();
 
-  if (!localStorage.getItem(STORAGE_KEYS.onboardingSeen)) {
-    showOnboarding();
-  }
+  if (!localStorage.getItem(STORAGE_KEYS.onboardingSeen)) showView("welcome");
 
-  // O texto das etapas é traduzido junto com o resto da tela estática via
-  // data-i18n/data-i18n-html — só o rótulo do botão principal e o contador
-  // "n / 6" dependem da etapa atual e são recalculados aqui.
-  onLanguageChange(() => renderChrome(currentStep));
+  // Troca de idioma com o chat aberto: refaz o tema atual já completo no
+  // idioma novo (o texto estático usa data-i18n e já se atualiza sozinho).
+  onLanguageChange(() => {
+    if (!el.chat.hidden) openTopic(topicIdx, { instant: true });
+    else if (!el.topics.hidden) showTopicList();
+  });
 }

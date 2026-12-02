@@ -56,8 +56,8 @@ const PT = [
           "Aperte o <b>Play</b> e comece a correr",
         ],
       },
-      { t: "user", html: "E se a pílula não aparecer?" },
-      { t: "text", html: "É o iPhone que decide quando mostrar. Sem ela, volte deslizando entre os apps." },
+      { t: "user", html: "E se o link não aparecer?" },
+      { t: "text", html: "É o iPhone que decide quando mostrar. Sem ele, volte deslizando entre os apps." },
     ],
   },
   {
@@ -67,7 +67,7 @@ const PT = [
       { t: "pacer", label: "Marca-Passo Sonoro", caption: "um pulso sonoro a cada batida" },
       { t: "text", html: "Ele acompanha o ritmo da música que está tocando. No 1:2, a batida e o pulso dobram." },
       { t: "user", html: "Não estou ouvindo o pulso." },
-      { t: "text", html: "Confira se o iPhone está fora do modo silencioso: ele corta o pulso, mas deixa a música tocar." },
+      { t: "text", html: "Confira se o iPhone está fora do modo silencioso: ele deixa a música tocar, mas silencia o pulso." },
     ],
   },
   {
@@ -145,7 +145,7 @@ const EN = [
           "Press <b>Play</b> and start running",
         ],
       },
-      { t: "user", html: "What if the pill doesn't show up?" },
+      { t: "user", html: "What if the link doesn't show up?" },
       { t: "text", html: "The iPhone decides when to show it. Without it, swipe back between apps." },
     ],
   },
@@ -156,7 +156,7 @@ const EN = [
       { t: "pacer", label: "Audible Pacer", caption: "a sound pulse on every beat" },
       { t: "text", html: "It follows the rhythm of the song that's playing. In 1:2, the beat and the pulse double." },
       { t: "user", html: "I can't hear the pulse." },
-      { t: "text", html: "Make sure the iPhone isn't in silent mode: it mutes the pulse but lets the music play." },
+      { t: "text", html: "Make sure the iPhone isn't in silent mode: it lets the music play but silences the pulse." },
     ],
   },
   {

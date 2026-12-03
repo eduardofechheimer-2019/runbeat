@@ -3878,3 +3878,111 @@ html[data-player-state="ready"] .help-btn {
   border-radius: 14px;
   border: 1px solid var(--rb-border);
 }
+
+/* --- Rodapé com o menu (ver #bottom-nav e initBottomNav em app.js) ---
+   Barra flutuante em pílula, estilo barra de abas. Substitui o PT/EN e a
+   engrenagem do cabeçalho e a faixa "✓ Spotify ✓ Playlists ✓ Ritmo" acima
+   do player: Ritmo/Playlists reabrem o cartão do passo; Spotify e o
+   diagnóstico ficaram em "Mais". */
+.step-card[data-state="condensed"] {
+  display: none;
+}
+
+.rb-condensed-nav:has(.step-card[data-state="condensed"]) {
+  margin-bottom: 0;
+}
+
+.app {
+  padding-bottom: calc(110px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 1300;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px));
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  gap: 0;
+  padding: 5px 4px;
+  border-radius: var(--rb-radius-pill);
+  border: 1px solid var(--rb-border);
+  background: rgba(24, 28, 33, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.bottom-nav-item {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  min-height: 54px;
+  margin: 0;
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  border-radius: var(--rb-radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--rb-text-secondary);
+  font-family: inherit;
+  font-size: 0.62rem;
+  font-weight: var(--rb-weight-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bottom-nav-item svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.bottom-nav-item span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bottom-nav-item.is-active {
+  background: rgba(255, 217, 0, 0.14);
+  color: var(--rb-yellow);
+}
+
+.bottom-nav-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.history-soon {
+  margin: var(--rb-space-2) 0 var(--rb-space-3);
+  color: var(--rb-text-secondary);
+  line-height: 1.5;
+}
+
+/* Escala 1:1 / 1:2 e as setas de faixa anterior/próxima: maiores. */
+.bpm-ratio-badge {
+  padding: 4px 12px;
+  border-width: 1.5px;
+  font-size: var(--rb-text-base);
+}
+
+.side-btn {
+  width: 64px;
+  height: 64px;
+}
+
+.side-btn .icon {
+  width: 24px;
+  height: 24px;
+}

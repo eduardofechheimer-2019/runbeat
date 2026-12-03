@@ -62,15 +62,6 @@
           <p class="tagline" data-i18n="tagline">Música certa no passo certo.</p>
         </div>
       </div>
-      <div class="header-actions">
-        <div class="lang-switch" role="group" data-i18n-aria-label="langSwitchAriaLabel" aria-label="Idioma">
-          <button type="button" id="lang-pt-btn" class="lang-btn" data-lang="pt">PT</button>
-          <button type="button" id="lang-en-btn" class="lang-btn" data-lang="en">EN</button>
-        </div>
-        <button id="help-btn" class="help-btn" type="button" data-i18n-aria-label="helpAriaLabel" aria-label="Configurações">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -240,16 +231,39 @@
   </div>
 </div>
 
+<!-- Rodapé com o menu (estilo barra de abas): atalhos pra reabrir Ritmo e
+     Playlists, tutorial, idioma, histórico e "Mais" (conta do Spotify e
+     diagnóstico). Ver initBottomNav em app.js. -->
+<nav id="bottom-nav" class="bottom-nav" data-i18n-aria-label="navAriaLabel" aria-label="Menu">
+  <button type="button" id="nav-pace" class="bottom-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M10 2h4"/></svg><span data-i18n="paceLabel">Ritmo</span></button>
+  <button type="button" id="nav-library" class="bottom-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Playlists</span></button>
+  <button type="button" id="nav-history" class="bottom-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span data-i18n="navHistory">Histórico</span></button>
+  <button type="button" id="nav-tutorial" class="bottom-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5v.01"/></svg><span data-i18n="navTutorial">Tutorial</span></button>
+  <button type="button" id="nav-lang" class="bottom-nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/></svg><span id="nav-lang-label">PT</span></button>
+  <button type="button" id="help-btn" class="bottom-nav-item" data-i18n-aria-label="navMore" aria-label="Mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span data-i18n="navMore">Mais</span></button>
+</nav>
+
+<!-- Histórico: seção nova, ainda por definir. -->
+<div id="history-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+  <div class="multiselect-modal-card">
+    <div class="multiselect-modal-header">
+      <h3 id="history-modal-title" data-i18n="navHistory">Histórico</h3>
+      <button type="button" id="history-modal-close" class="multiselect-modal-close" data-i18n-aria-label="multiselectCloseAriaLabel" aria-label="Fechar">✕</button>
+    </div>
+    <p class="history-soon" data-i18n="historySoon">Em breve: aqui você vai ver suas corridas.</p>
+  </div>
+</div>
+
 <div id="settings-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
   <div class="multiselect-modal-card">
     <div class="multiselect-modal-header">
-      <h3 id="settings-modal-title" data-i18n="settingsTitle">Configurações</h3>
+      <h3 id="settings-modal-title" data-i18n="navMore">Mais</h3>
       <button type="button" id="settings-modal-close" class="multiselect-modal-close" data-i18n-aria-label="multiselectCloseAriaLabel" aria-label="Fechar">✕</button>
     </div>
     <div class="settings-list">
-      <button type="button" id="settings-replay-tutorial" class="settings-row">
-        <svg class="settings-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M10 9.5v5l4-2.5-4-2.5Z" /></svg>
-        <span class="settings-row-label" data-i18n="settingsReplayTutorial">Ver tutorial novamente</span>
+      <button type="button" id="settings-spotify-account" class="settings-row">
+        <svg class="settings-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8"/><path d="M8 12.6c2.5-.7 5.3-.4 7.4.8"/><path d="M8.6 15.4c2-.5 4-.3 5.6.6"/></svg>
+        <span class="settings-row-label" data-i18n="settingsSpotifyAccount">Conta do Spotify</span>
         <svg class="settings-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
       <button type="button" id="settings-spotify-diag" class="settings-row">

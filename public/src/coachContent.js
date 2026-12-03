@@ -51,9 +51,8 @@ const PT = [
       {
         t: "steps",
         items: [
-          "Toque em <b>Spotify Sync</b>",
-          "Se o iPhone pedir acesso ao movimento, toque em <b>Permitir</b>: é assim que eu meço seus passos",
-          "No Spotify, volte pelo link <b>◀ RunBeat</b>, no topo da tela à esquerda",
+          "Toque em <b>Spotify Sync</b> (se o iPhone pedir acesso ao movimento, toque em <b>Permitir</b>)",
+          "Volte pelo link <b>◀ RunBeat</b>, no topo da tela à esquerda",
           "Aperte o <b>Play</b> e comece a correr",
         ],
       },
@@ -141,9 +140,8 @@ const EN = [
       {
         t: "steps",
         items: [
-          "Tap <b>Spotify Sync</b>",
-          "If the iPhone asks for motion access, tap <b>Allow</b>: that's how I measure your steps",
-          "In Spotify, come back with the <b>◀ RunBeat</b> link, at the top left of the screen",
+          "Tap <b>Spotify Sync</b> (if the iPhone asks for motion access, tap <b>Allow</b>)",
+          "Come back with the <b>◀ RunBeat</b> link, at the top left of the screen",
           "Press <b>Play</b> and start running",
         ],
       },

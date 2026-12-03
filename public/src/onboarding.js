@@ -9,7 +9,7 @@ import { startGuide, initGuide } from "./guide.js";
 //   2. Coach em chat: 7 temas (ver coachContent.js), cada um com mensagens
 //      que aparecem uma a uma. "Pular tudo" vai pro guia.
 //   3. Guia da configuração (ver guide.js): destaques sobre o próprio app.
-// Depois, a engrenagem → "Ver tutorial novamente" abre a lista de temas pra
+// Depois, "Tutorial" no rodapé abre a lista de temas pra
 // rever só o que quiser.
 
 const LOGO = "img/logo-mark.png";
@@ -34,7 +34,8 @@ const el = {
   helpBtn: document.getElementById("help-btn"),
   settingsModal: document.getElementById("settings-modal"),
   settingsClose: document.getElementById("settings-modal-close"),
-  replayTutorialBtn: document.getElementById("settings-replay-tutorial"),
+  replayTutorialBtn: document.getElementById("nav-tutorial"),
+  settingsFirstRow: document.getElementById("settings-spotify-account"),
 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -222,11 +223,11 @@ function showTopicList() {
   showView("topics");
 }
 
-// --- Configurações (engrenagem) ---
+// --- "Mais" (rodapé) e Tutorial ---
 
 function openSettings() {
   el.settingsModal.hidden = false;
-  el.replayTutorialBtn.focus({ preventScroll: true });
+  el.settingsFirstRow.focus({ preventScroll: true });
 }
 
 function closeSettings() {

@@ -73,8 +73,15 @@ const el = {
   audiblePulseToggle: document.getElementById("audible-pulse-toggle"),
   audioStatus: document.getElementById("audio-status"),
   cadenceWaitHint: document.getElementById("cadence-wait-hint"),
-  langPtBtn: document.getElementById("lang-pt-btn"),
-  langEnBtn: document.getElementById("lang-en-btn"),
+  navLang: document.getElementById("nav-lang"),
+  navLangLabel: document.getElementById("nav-lang-label"),
+  navPace: document.getElementById("nav-pace"),
+  navLibrary: document.getElementById("nav-library"),
+  navHistory: document.getElementById("nav-history"),
+  historyModal: document.getElementById("history-modal"),
+  historyClose: document.getElementById("history-modal-close"),
+  settingsModal: document.getElementById("settings-modal"),
+  settingsSpotifyAccount: document.getElementById("settings-spotify-account"),
   boostConfigure: document.getElementById("boost-configure"),
   boostTrackInput: document.getElementById("boost-track-input"),
   boostSaveBtn: document.getElementById("boost-save-btn"),
@@ -108,6 +115,9 @@ function setStepControlsDisabled(card, disabled) {
 // "terminando agora" (o único que merece a espera + o check antes de
 // recuar) quando advanceTo() é chamado.
 let activeStep = STEP_ORDER[0];
+// true depois que a tela de corrida apareceu ao menos uma vez (configuração
+// concluída): a partir daí o rodapé marca qual cartão foi reaberto.
+let runReachedOnce = false;
 
 // Avança (ou recua, no caso de reabrir um cartão já concluído) pro cartão
 // `stepKey`. Se algum cartão estiver "terminando agora" (ficando pra trás
@@ -157,7 +167,9 @@ function revealStep(stepKey, idx) {
       card.hidden = true;
     }
   });
+  if (stepKey === "run") runReachedOnce = true;
   STEP_CARDS[stepKey].scrollIntoView({ behavior: "smooth", block: "start" });
+  updateBottomNav();
 }
 
 // Quanto tempo o sinal verde de passo concluído fica visível antes do
@@ -1592,9 +1604,48 @@ async function refreshAuthedUi(silentlyConnected = false) {
 }
 
 function updateLangButtons() {
-  const lang = getLang();
-  el.langPtBtn.classList.toggle("is-active", lang === "pt");
-  el.langEnBtn.classList.toggle("is-active", lang === "en");
+  el.navLangLabel.textContent = getLang().toUpperCase();
+}
+
+// --- Rodapé (menu) ---
+// Ritmo e Playlists reabrem o cartão do passo (como tocar no título dele),
+// só depois que o passo já foi feito — antes disso o próprio fluxo de
+// configuração está mostrando o cartão da vez. Fica marcado em amarelo o
+// item do cartão aberto no momento.
+const NAV_STEPS = { pace: "navPace", library: "navLibrary" };
+
+function updateBottomNav() {
+  for (const [key, btn] of Object.entries(NAV_STEPS)) {
+    const state = STEP_CARDS[key].dataset.state;
+    const reached = state === "completed" || state === "condensed" || state === "active";
+    el[btn].disabled = !reached;
+    el[btn].classList.toggle("is-active", runReachedOnce && activeStep === key);
+  }
+}
+
+function initBottomNav() {
+  for (const [key, btn] of Object.entries(NAV_STEPS)) {
+    el[btn].addEventListener("click", () => {
+      const state = STEP_CARDS[key].dataset.state;
+      if (state === "completed" || state === "condensed") advanceTo(key);
+    });
+  }
+  el.navLang.addEventListener("click", () => setLang(getLang() === "pt" ? "en" : "pt"));
+  el.navHistory.addEventListener("click", () => {
+    el.historyModal.hidden = false;
+  });
+  el.historyClose.addEventListener("click", () => {
+    el.historyModal.hidden = true;
+  });
+  el.historyModal.addEventListener("click", (event) => {
+    if (event.target === el.historyModal) el.historyModal.hidden = true;
+  });
+  // "Mais" → Conta do Spotify: reabre o cartão de conexão (conectar/desconectar).
+  el.settingsSpotifyAccount.addEventListener("click", () => {
+    el.settingsModal.hidden = true;
+    advanceTo("connect");
+  });
+  updateBottomNav();
 }
 
 // A maior parte do texto é estática e já é reaplicada sozinha (ver
@@ -1649,8 +1700,7 @@ async function init() {
   initI18n();
   setStatus(t("checkingLogin"));
   updateLangButtons();
-  el.langPtBtn.addEventListener("click", () => setLang("pt"));
-  el.langEnBtn.addEventListener("click", () => setLang("en"));
+  initBottomNav();
   onLanguageChange(() => {
     updateLangButtons();
     refreshDynamicTexts();

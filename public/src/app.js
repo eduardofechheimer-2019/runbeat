@@ -15,7 +15,7 @@ import * as auth from "./spotifyAuth.js";
 import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
 import { loadCatalogRefs, loadCatalogGenres } from "./catalogSource.js";
-import { CadenceTracker, requestMotionPermission, motionPromptPending, motionWasDenied } from "./cadence.js";
+import { CadenceTracker, requestMotionPermission, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
 import { t, getLang, setLang, onLanguageChange, initI18n } from "./i18n.js";
@@ -554,27 +554,13 @@ function blockedByMotionDenial() {
   return true;
 }
 
-async function warmUpSpotify() {
+function warmUpSpotify() {
+  // Recusou o acesso ao movimento nesta abertura do app: não adianta ir pro
+  // Spotify, a corrida não vai começar (ver blockedByMotionDenial).
+  // O aviso do iOS fica no Play, NÃO aqui: abrir o app do Spotify exige que
+  // a navegação aconteça no próprio toque, e esperar a resposta do aviso
+  // fazia o iOS abrir o Spotify dentro do RunBeat (navegador) em vez do app.
   if (blockedByMotionDenial()) return;
-  // O aviso do iOS de acesso ao movimento aparece aqui, antes de ir pro
-  // Spotify, e não no Play (ver requestMotionPermission). Recusou: fica aqui
-  // explicando como liberar, sem ir pro Spotify.
-  if (motionPromptPending()) {
-    try {
-      await requestMotionPermission();
-    } catch (err) {
-      console.warn("Movimento não autorizado no Sync:", err.message);
-    }
-    if (blockedByMotionDenial()) return;
-    // O iOS só abre o app do Spotify a partir de um toque recente; o tempo
-    // gasto respondendo o aviso pode ter "vencido" o toque. Nesse caso pede
-    // mais um toque no Sync em vez de abrir o Spotify no navegador.
-    if (navigator.userActivation && !navigator.userActivation.isActive) {
-      el.warmupStatus.hidden = false;
-      el.warmupStatus.textContent = t("syncTapAgain");
-      return;
-    }
-  }
   el.warmupHint.hidden = false;
   el.warmupStatus.hidden = false;
   el.warmupStatus.textContent = t("openingSpotify");

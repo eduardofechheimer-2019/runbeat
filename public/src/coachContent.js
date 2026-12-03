@@ -51,9 +51,9 @@ const PT = [
       {
         t: "steps",
         items: [
-          "Toque em <b>Spotify Sync</b> (se o iPhone pedir acesso ao movimento, toque em <b>Permitir</b>)",
+          "Toque em <b>Spotify Sync</b>: você será direcionado ao app do Spotify",
           "Volte pelo link <b>◀ RunBeat</b>, no topo da tela à esquerda",
-          "Aperte o <b>Play</b> e comece a correr",
+          "Aperte o <b>Play</b> (se o iPhone pedir acesso ao movimento, toque em <b>Permitir</b>) e comece a correr",
         ],
       },
       { t: "user", html: "E se o link não aparecer?" },
@@ -140,9 +140,9 @@ const EN = [
       {
         t: "steps",
         items: [
-          "Tap <b>Spotify Sync</b> (if the iPhone asks for motion access, tap <b>Allow</b>)",
+          "Tap <b>Spotify Sync</b>: you'll be taken to the Spotify app",
           "Come back with the <b>◀ RunBeat</b> link, at the top left of the screen",
-          "Press <b>Play</b> and start running",
+          "Press <b>Play</b> (if the iPhone asks for motion access, tap <b>Allow</b>) and start running",
         ],
       },
       { t: "user", html: "What if the link doesn't show up?" },

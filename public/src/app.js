@@ -350,7 +350,6 @@ function applyLiveModeChange() {
   const unchanged =
     newMode === activeMode && (newMode !== "fixed" || (newRange?.min === fixedRange?.min && newRange?.max === fixedRange?.max));
   if (unchanged) return;
-  if (newMode !== "fixed" && motionWasDenied()) showRunError(t("motionDeniedHelp"));
   activeMode = newMode;
   fixedRange = newRange;
   fixedLevelPos = newMode === "fixed" ? levelPosForSelection() : null;
@@ -546,11 +545,11 @@ const WARMUP_TRACK_ID = "3ccQUpgvYqmgblII6yzyDM"; // https://open.spotify.com/tr
 // testado e descartado por instável. Como aqui SEMPRE troca de app
 // (diferente da tentativa anterior), abre sempre a mesma faixa fixa
 // (WARMUP_TRACK_ID) em vez de uma música real do pool.
-// Sem a permissão de movimento o modo automático não funciona (não há
-// passos medidos). O iOS só pergunta de novo depois de fechar e abrir o app,
-// então em vez de repetir o erro o app explica isso.
+// Sem a permissão de movimento o app não mede os passos, então não começa
+// (em nenhum modo). O iOS só pergunta de novo depois de fechar e abrir o
+// app, então em vez de repetir o erro o app explica isso.
 function blockedByMotionDenial() {
-  if (!motionWasDenied() || el.modeSelect.value === "fixed") return false;
+  if (!motionWasDenied()) return false;
   showRunError(t("motionDeniedHelp"));
   return true;
 }
@@ -558,9 +557,8 @@ function blockedByMotionDenial() {
 async function warmUpSpotify() {
   if (blockedByMotionDenial()) return;
   // O aviso do iOS de acesso ao movimento aparece aqui, antes de ir pro
-  // Spotify, e não no Play (ver requestMotionPermission). Recusou: no ritmo
-  // fixo dá pra correr sem o sensor (segue pro Spotify); no automático não
-  // (o app precisa medir os passos), então fica aqui explicando como liberar.
+  // Spotify, e não no Play (ver requestMotionPermission). Recusou: fica aqui
+  // explicando como liberar, sem ir pro Spotify.
   if (motionPromptPending()) {
     try {
       await requestMotionPermission();
@@ -1797,16 +1795,9 @@ async function init() {
       // Pede a permissão sempre, mesmo começando em ritmo fixo — o sensor
       // roda em paralelo pra poder alternar pro modo automático a qualquer
       // momento, sem precisar reiniciar a corrida.
-      // Recusou: no ritmo fixo a corrida começa mesmo sem o sensor.
-      await requestMotionPermission().catch((err) => {
-        if (el.modeSelect.value !== "fixed") throw err;
-      });
-      if (blockedByMotionDenial()) return;
+      await requestMotionPermission();
       showRunError("");
       startRun();
-      // Ritmo fixo sem o sensor: a corrida segue, mas o relógio não mede os
-      // passos — avisa o porquê e como liberar.
-      if (motionWasDenied()) showRunError(t("motionDeniedFixed"));
     } catch (err) {
       if (!blockedByMotionDenial()) showRunError(err.message);
     }

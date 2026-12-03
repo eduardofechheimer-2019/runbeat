@@ -11,6 +11,13 @@ const PEAK_THRESHOLD_G = 1.2; // acima da gravidade (~1g) em módulo, ajustável
 // pede de novo só se ainda não foi concedida nesta abertura do app (o iOS
 // não guarda a resposta de uma abertura pra outra).
 let motionGranted = false;
+let motionDenied = false;
+
+// true = a permissão foi recusada nesta abertura do app. O iOS não mostra o
+// aviso de novo até o app (ou a aba do Safari) ser fechado e aberto.
+export function motionWasDenied() {
+  return motionDenied;
+}
 
 // true = o iOS ainda vai mostrar o aviso de acesso ao movimento.
 export function motionPromptPending() {
@@ -24,6 +31,7 @@ export async function requestMotionPermission() {
   if (DME && typeof DME.requestPermission === "function") {
     const result = await DME.requestPermission();
     if (result !== "granted") {
+      motionDenied = true;
       throw new Error(t("motionPermissionDenied"));
     }
   }

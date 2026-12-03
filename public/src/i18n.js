@@ -163,6 +163,7 @@ const translations = {
     playbackNotStarted: "O Spotify aceitou o comando, mas não começou a tocar (o app pode estar em segundo plano). Toque no botão abaixo pra abrir o Spotify.",
     trackNotFound: "Faixa não encontrada no Spotify (pode ter sido removida do catálogo): {uri}",
     motionPermissionDenied: "Permissão de sensor de movimento negada.",
+    motionDeniedHelp: "Sem acesso ao movimento eu não consigo medir seus passos no modo automático. Para liberar, feche o app (ou a aba do Safari) por completo, abra de novo e toque em Permitir. Ou escolha um ritmo fixo.",
     catalogLoadFailed: "Falha ao carregar o Catálogo RunBeat (HTTP {status})",
   },
   en: {
@@ -315,6 +316,7 @@ const translations = {
     playbackNotStarted: "Spotify accepted the command but didn't start playing (the app may be in the background). Tap the button below to open Spotify.",
     trackNotFound: "Track not found on Spotify (it may have been removed from the catalog): {uri}",
     motionPermissionDenied: "Motion sensor permission denied.",
+    motionDeniedHelp: "Without motion access I can't measure your steps in automatic mode. To allow it, fully close the app (or the Safari tab), open it again and tap Allow. Or pick a fixed pace.",
     catalogLoadFailed: "Failed to load the RunBeat Catalog (HTTP {status})",
   },
 };

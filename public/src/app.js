@@ -15,7 +15,7 @@ import * as auth from "./spotifyAuth.js";
 import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
 import { loadCatalogRefs, loadCatalogGenres } from "./catalogSource.js";
-import { CadenceTracker, requestMotionPermission, motionPromptPending } from "./cadence.js";
+import { CadenceTracker, requestMotionPermission, motionPromptPending, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
 import { t, getLang, setLang, onLanguageChange, initI18n } from "./i18n.js";
@@ -350,6 +350,7 @@ function applyLiveModeChange() {
   const unchanged =
     newMode === activeMode && (newMode !== "fixed" || (newRange?.min === fixedRange?.min && newRange?.max === fixedRange?.max));
   if (unchanged) return;
+  if (newMode !== "fixed" && motionWasDenied()) showRunError(t("motionDeniedHelp"));
   activeMode = newMode;
   fixedRange = newRange;
   fixedLevelPos = newMode === "fixed" ? levelPosForSelection() : null;
@@ -545,16 +546,28 @@ const WARMUP_TRACK_ID = "3ccQUpgvYqmgblII6yzyDM"; // https://open.spotify.com/tr
 // testado e descartado por instável. Como aqui SEMPRE troca de app
 // (diferente da tentativa anterior), abre sempre a mesma faixa fixa
 // (WARMUP_TRACK_ID) em vez de uma música real do pool.
+// Sem a permissão de movimento o modo automático não funciona (não há
+// passos medidos). O iOS só pergunta de novo depois de fechar e abrir o app,
+// então em vez de repetir o erro o app explica isso.
+function blockedByMotionDenial() {
+  if (!motionWasDenied() || el.modeSelect.value === "fixed") return false;
+  showRunError(t("motionDeniedHelp"));
+  return true;
+}
+
 async function warmUpSpotify() {
+  if (blockedByMotionDenial()) return;
   // O aviso do iOS de acesso ao movimento aparece aqui, antes de ir pro
-  // Spotify, e não no Play (ver requestMotionPermission). Recusou? Segue
-  // pro Spotify mesmo assim; o Play pergunta de novo e mostra o erro.
+  // Spotify, e não no Play (ver requestMotionPermission). Recusou: no ritmo
+  // fixo dá pra correr sem o sensor (segue pro Spotify); no automático não
+  // (o app precisa medir os passos), então fica aqui explicando como liberar.
   if (motionPromptPending()) {
     try {
       await requestMotionPermission();
     } catch (err) {
       console.warn("Movimento não autorizado no Sync:", err.message);
     }
+    if (blockedByMotionDenial()) return;
     // O iOS só abre o app do Spotify a partir de um toque recente; o tempo
     // gasto respondendo o aviso pode ter "vencido" o toque. Nesse caso pede
     // mais um toque no Sync em vez de abrir o Spotify no navegador.
@@ -1784,10 +1797,15 @@ async function init() {
       // Pede a permissão sempre, mesmo começando em ritmo fixo — o sensor
       // roda em paralelo pra poder alternar pro modo automático a qualquer
       // momento, sem precisar reiniciar a corrida.
-      await requestMotionPermission();
+      // Recusou: no ritmo fixo a corrida começa mesmo sem o sensor.
+      await requestMotionPermission().catch((err) => {
+        if (el.modeSelect.value !== "fixed") throw err;
+      });
+      if (blockedByMotionDenial()) return;
+      showRunError("");
       startRun();
     } catch (err) {
-      showRunError(err.message);
+      if (!blockedByMotionDenial()) showRunError(err.message);
     }
   });
 

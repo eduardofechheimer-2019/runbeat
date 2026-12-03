@@ -3986,3 +3986,24 @@ html[data-player-state="ready"] .help-btn {
   width: 24px;
   height: 24px;
 }
+
+/* Distribuição da tela de corrida com o rodapé: menos espaço no topo
+   (o PT/EN e a engrenagem saíram do cabeçalho) e mais respiro entre a
+   caixa "Tocando" e o Play. */
+.app {
+  padding-top: max(24px, calc(env(safe-area-inset-top) + 12px));
+}
+
+header {
+  margin-bottom: var(--rb-space-4);
+}
+
+#card-run[data-player-state]:not([hidden]) {
+  --player-action-h: 104px;
+}
+
+@media (max-height: 740px) {
+  #card-run[data-player-state]:not([hidden]) {
+    --player-action-h: 86px;
+  }
+}

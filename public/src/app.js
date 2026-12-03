@@ -1804,6 +1804,9 @@ async function init() {
       if (blockedByMotionDenial()) return;
       showRunError("");
       startRun();
+      // Ritmo fixo sem o sensor: a corrida segue, mas o relógio não mede os
+      // passos — avisa o porquê e como liberar.
+      if (motionWasDenied()) showRunError(t("motionDeniedFixed"));
     } catch (err) {
       if (!blockedByMotionDenial()) showRunError(err.message);
     }

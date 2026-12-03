@@ -6,10 +6,9 @@ import { t } from "./i18n.js";
 const MIN_STEP_INTERVAL_MS = 1000 * (60 / CADENCE_MAX_SPM); // evita contar ruído como passo duplo
 const PEAK_THRESHOLD_G = 1.2; // acima da gravidade (~1g) em módulo, ajustável
 
-// iOS 13+ exige permissão explícita (chamada dentro de um gesto do usuário).
-// O app pede já no "Spotify Sync", pra não interromper a largada; o Play
-// pede de novo só se ainda não foi concedida nesta abertura do app (o iOS
-// não guarda a resposta de uma abertura pra outra).
+// iOS 13+ exige permissão explícita (chamada dentro de um gesto do usuário,
+// o toque no Play). O iOS não guarda a resposta de uma abertura do app pra
+// outra; dentro da mesma abertura o app não pergunta de novo.
 let motionGranted = false;
 let motionDenied = false;
 
@@ -17,12 +16,6 @@ let motionDenied = false;
 // aviso de novo até o app ser fechado e aberto.
 export function motionWasDenied() {
   return motionDenied;
-}
-
-// true = o iOS ainda vai mostrar o aviso de acesso ao movimento.
-export function motionPromptPending() {
-  const DME = window.DeviceMotionEvent;
-  return !motionGranted && !!DME && typeof DME.requestPermission === "function";
 }
 
 export async function requestMotionPermission() {

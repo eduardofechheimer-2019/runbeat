@@ -25,6 +25,9 @@ const el = {
     run: document.getElementById("card-run"),
   },
   warmupBtn: document.getElementById("warmup-btn"),
+  // Mensagens que aparecem logo abaixo do Sync/Play: o balão não pode
+  // cobrir esses textos (ver avoidRect).
+  notes: ["player-resync", "warmup-hint", "warmup-status", "cadence-wait-hint", "run-error", "audio-status"].map((id) => document.getElementById(id)),
   playBtn: document.getElementById("play-pause-btn"),
 };
 
@@ -65,19 +68,37 @@ function place(step) {
     el.text.textContent = step.text || "";
   }
   if (!visible) return;
-  el.ring.style.left = `${rect.left - RING_PAD}px`;
-  el.ring.style.top = `${rect.top - RING_PAD}px`;
-  el.ring.style.width = `${rect.width + RING_PAD * 2}px`;
-  el.ring.style.height = `${rect.height + RING_PAD * 2}px`;
+  // O destaque (e o balão) incluem as mensagens visíveis logo abaixo do
+  // alvo (status do Sync, erros): o fundo escuro do guia não pode
+  // encobrir esses textos.
+  const box = avoidRect(rect);
+  el.ring.style.left = `${box.left - RING_PAD}px`;
+  el.ring.style.top = `${box.top - RING_PAD}px`;
+  el.ring.style.width = `${box.right - box.left + RING_PAD * 2}px`;
+  el.ring.style.height = `${box.bottom - box.top + RING_PAD * 2}px`;
 
   // Balão abaixo do destaque se couber, senão acima, senão no pé da tela.
   const h = el.balloon.offsetHeight;
   const vh = window.innerHeight;
   let top;
-  if (rect.bottom + RING_PAD + GAP + h < vh - 8) top = rect.bottom + RING_PAD + GAP;
-  else if (rect.top - RING_PAD - GAP - h > 8) top = rect.top - RING_PAD - GAP - h;
+  if (box.bottom + RING_PAD + GAP + h < vh - 8) top = box.bottom + RING_PAD + GAP;
+  else if (box.top - RING_PAD - GAP - h > 8) top = box.top - RING_PAD - GAP - h;
   else top = vh - h - 16;
   el.balloon.style.top = `${Math.max(8, top)}px`;
+}
+
+function avoidRect(rect) {
+  let { top, bottom, left, right } = rect;
+  for (const note of el.notes) {
+    if (!note || note.hidden || !note.textContent.trim()) continue;
+    const r = note.getBoundingClientRect();
+    if (r.height === 0) continue;
+    top = Math.min(top, r.top);
+    bottom = Math.max(bottom, r.bottom);
+    left = Math.min(left, r.left);
+    right = Math.max(right, r.right);
+  }
+  return { top, bottom, left, right };
 }
 
 function tick() {

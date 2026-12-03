@@ -14,7 +14,7 @@ let motionGranted = false;
 let motionDenied = false;
 
 // true = a permissão foi recusada nesta abertura do app. O iOS não mostra o
-// aviso de novo até o app (ou a aba do Safari) ser fechado e aberto.
+// aviso de novo até o app ser fechado e aberto.
 export function motionWasDenied() {
   return motionDenied;
 }

@@ -163,7 +163,7 @@ const translations = {
     playbackNotStarted: "O Spotify aceitou o comando, mas não começou a tocar (o app pode estar em segundo plano). Toque no botão abaixo pra abrir o Spotify.",
     trackNotFound: "Faixa não encontrada no Spotify (pode ter sido removida do catálogo): {uri}",
     motionPermissionDenied: "Permissão de sensor de movimento negada.",
-    motionDeniedHelp: "Sem acesso ao movimento eu não consigo medir seus passos. Para liberar, feche o app (ou a aba do Safari) por completo, abra de novo e, no aviso do iPhone, toque em Permitir.",
+    motionDeniedHelp: "Sem acesso ao movimento eu não consigo medir seus passos. Para liberar, feche o app por completo, abra de novo e, no aviso do iPhone, toque em Permitir.",
     catalogLoadFailed: "Falha ao carregar o Catálogo RunBeat (HTTP {status})",
   },
   en: {
@@ -316,7 +316,7 @@ const translations = {
     playbackNotStarted: "Spotify accepted the command but didn't start playing (the app may be in the background). Tap the button below to open Spotify.",
     trackNotFound: "Track not found on Spotify (it may have been removed from the catalog): {uri}",
     motionPermissionDenied: "Motion sensor permission denied.",
-    motionDeniedHelp: "Without motion access I can't measure your steps. To allow it, fully close the app (or the Safari tab), open it again and tap Allow on the iPhone prompt.",
+    motionDeniedHelp: "Without motion access I can't measure your steps. To allow it, fully close the app, open it again and tap Allow on the iPhone prompt.",
     catalogLoadFailed: "Failed to load the RunBeat Catalog (HTTP {status})",
   },
 };

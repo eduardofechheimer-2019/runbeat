@@ -204,6 +204,7 @@
          playerLayout.js): depois do sync, "Sincronizar novamente". -->
     <div class="player-alt-row">
       <button type="button" id="player-resync" class="player-alt-btn" data-i18n="playerResync">Sincronizar novamente</button>
+      <button type="button" id="end-run-btn" class="player-alt-btn end-run-btn" data-i18n="endRunBtn">Terminar corrida</button>
     </div>
 
     <div id="boost-section" class="boost-section">
@@ -243,16 +244,45 @@
   <button type="button" id="help-btn" class="bottom-nav-item" data-i18n-aria-label="navMore" aria-label="Mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span data-i18n="navMore">Mais</span></button>
 </nav>
 
-<!-- Histórico: seção nova, ainda por definir. -->
-<div id="history-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
-  <div class="multiselect-modal-card">
-    <div class="multiselect-modal-header">
-      <h3 id="history-modal-title" data-i18n="navHistory">Histórico</h3>
-      <button type="button" id="history-modal-close" class="multiselect-modal-close" data-i18n-aria-label="multiselectCloseAriaLabel" aria-label="Fechar">✕</button>
-    </div>
-    <p class="history-soon" data-i18n="historySoon">Em breve: aqui você vai ver suas corridas.</p>
+<!-- Corrida concluída: aparece ao tocar em "Terminar corrida" (ver
+     history.js). "<" leva ao dashboard. -->
+<section id="run-summary-view" class="app-view" hidden>
+  <div class="app-view-inner">
+    <header class="app-view-header">
+      <button type="button" id="run-summary-back" class="app-view-back" data-i18n-aria-label="histBack" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 data-i18n="histSummaryTitle">Corrida concluída</h2>
+    </header>
+    <div id="run-summary-body"></div>
   </div>
-</div>
+</section>
+
+<!-- Histórico (dashboard): rodapé → Histórico. Ver history.js. -->
+<section id="history-view" class="app-view" hidden>
+  <div class="app-view-inner">
+    <header class="app-view-header">
+      <button type="button" id="history-back" class="app-view-back" data-i18n-aria-label="histBack" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <h2 data-i18n="navHistory">Histórico</h2>
+    </header>
+    <div class="history-tabs" role="tablist">
+      <button type="button" class="history-tab is-active" data-mode="day" data-i18n="histTabDay">Dia</button>
+      <button type="button" class="history-tab" data-mode="week" data-i18n="histTabWeek">Semana</button>
+      <button type="button" class="history-tab" data-mode="month" data-i18n="histTabMonth">Mês</button>
+    </div>
+
+    <h3 class="history-section-title" data-i18n="histYourRuns">Suas corridas</h3>
+    <div id="history-runs" class="history-box history-scroll"></div>
+
+    <h3 class="history-section-title" data-i18n="histPersonal">Highlights pessoais</h3>
+    <div id="history-highlights" class="history-box history-scroll"></div>
+
+    <h3 class="history-section-title" data-i18n="histNetwork">Highlights da rede</h3>
+    <div class="history-box network-invite">
+      <p class="network-invite-title" data-i18n="histInviteTitle">Entre na rede RunBeat</p>
+      <p class="network-invite-text" data-i18n="histInviteText">Compare seu pace com outros corredores no ranking do dia, da semana e do mês.</p>
+      <button type="button" class="network-invite-btn" disabled data-i18n="histInviteSoon">Em breve</button>
+    </div>
+  </div>
+</section>
 
 <div id="settings-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
   <div class="multiselect-modal-card">

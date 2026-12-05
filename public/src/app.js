@@ -18,6 +18,18 @@ import { loadCatalogRefs, loadCatalogGenres } from "./catalogSource.js";
 import { CadenceTracker, requestMotionPermission, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
+import {
+  initHistory,
+  openHistory,
+  closeViews,
+  showRunSummary,
+  sessionStart,
+  sessionPause,
+  sessionResume,
+  sessionSetTrack,
+  sessionSetBpm,
+  sessionFinish,
+} from "./history.js";
 import { t, getLang, setLang, onLanguageChange, initI18n } from "./i18n.js";
 
 const el = {
@@ -78,8 +90,7 @@ const el = {
   navPace: document.getElementById("nav-pace"),
   navLibrary: document.getElementById("nav-library"),
   navHistory: document.getElementById("nav-history"),
-  historyModal: document.getElementById("history-modal"),
-  historyClose: document.getElementById("history-modal-close"),
+  endRunBtn: document.getElementById("end-run-btn"),
   settingsModal: document.getElementById("settings-modal"),
   settingsSpotifyAccount: document.getElementById("settings-spotify-account"),
   boostConfigure: document.getElementById("boost-configure"),
@@ -382,6 +393,7 @@ function updateBpmRatioBadge(track) {
 function startBeatPulse(effectiveBpm) {
   if (!effectiveBpm || effectiveBpm <= 0) return;
   currentEffectiveBpm = effectiveBpm;
+  sessionSetBpm(effectiveBpm);
   el.beatBpmValue.textContent = String(Math.round(effectiveBpm));
   el.beatVisualTitle.hidden = false;
   el.beatVisual.hidden = false;
@@ -1024,6 +1036,7 @@ function renderTrackInfo(track) {
   el.trackSourceValue.textContent = track.source ? `"${track.source}"` : "—";
   el.trackGenreRow.hidden = !track.genre;
   if (track.genre) el.trackGenreValue.textContent = track.genre;
+  sessionSetTrack({ track: `${track.name} — ${track.artist}`, playlist: track.source || "", genre: track.genre || "" });
 }
 
 // `requestId` evita que uma troca de faixa lenta (ex. chamada à API do
@@ -1548,7 +1561,43 @@ function startRun() {
   el.playPauseBtn.classList.remove("is-attention");
   requestWakeLock();
   displayTimer = setInterval(updateCadenceDisplay, CADENCE_DISPLAY_INTERVAL_MS);
+  sessionStart({ getSpm: () => tracker?.getCurrentSpm() ?? 0 });
   waitForFirstCadence();
+}
+
+// "Terminar corrida": encerra tudo (sensor, GPS, troca de faixa, pulso,
+// Spotify), salva o registro no Histórico e mostra a tela "Corrida
+// concluída". O player volta pro estado "ready" (Play) pra uma próxima.
+function endRun() {
+  if (!runActive) return;
+  if (!window.confirm(t("endRunConfirm"))) return;
+  const record = sessionFinish();
+  runActive = false;
+  runPaused = false;
+  playRequestSeq++;
+  clearInterval(displayTimer);
+  clearInterval(bootstrapTimer);
+  clearCadenceWaitHint();
+  clearTimeout(endOfTrackTimer);
+  noDeviceRetryPending = false;
+  tracker?.stop();
+  tracker = null;
+  stopAudiblePulse();
+  api.pausePlayback().catch((err) => console.warn("Falha ao pausar no Spotify:", err.message));
+  releaseWakeLock();
+  setPlayPauseIcon(false);
+  el.prevBtn.hidden = true;
+  el.nextBtn.hidden = true;
+  currentEffectiveBpm = null;
+  el.cadenceLiveValue.textContent = "—";
+  el.beatBpmValue.textContent = "—";
+  el.bpmRatioBadge.hidden = true;
+  showRunError("");
+  hideNoDeviceLink();
+  updateBoostUi();
+  el.warmupRow.hidden = false;
+  el.playPauseBtn.classList.add("is-attention");
+  if (record) showRunSummary(record);
 }
 
 // "Pause" agora só controla a música — pausa o Spotify de verdade e
@@ -1557,6 +1606,7 @@ function startRun() {
 // poder só retomar de onde parou em vez de recomeçar a corrida do zero.
 function pauseRun() {
   runPaused = true;
+  sessionPause();
   clearInterval(bootstrapTimer);
   clearCadenceWaitHint();
   clearTimeout(endOfTrackTimer);
@@ -1571,6 +1621,7 @@ function pauseRun() {
 
 function resumeRun() {
   runPaused = false;
+  sessionResume();
   api.resumePlayback().catch((err) => {
     showRunError(err.message);
     if (err.code === "NO_ACTIVE_DEVICE") showNoDeviceLink({ id: currentTrackId });
@@ -1631,15 +1682,12 @@ function initBottomNav() {
     });
   }
   el.navLang.addEventListener("click", () => setLang(getLang() === "pt" ? "en" : "pt"));
-  el.navHistory.addEventListener("click", () => {
-    el.historyModal.hidden = false;
-  });
-  el.historyClose.addEventListener("click", () => {
-    el.historyModal.hidden = true;
-  });
-  el.historyModal.addEventListener("click", (event) => {
-    if (event.target === el.historyModal) el.historyModal.hidden = true;
-  });
+  el.navHistory.addEventListener("click", openHistory);
+  // Qualquer outro item do rodapé fecha o Histórico/Corrida concluída antes.
+  for (const id of ["nav-pace", "nav-library", "nav-tutorial", "help-btn"]) {
+    document.getElementById(id).addEventListener("click", closeViews);
+  }
+  initHistory();
   // "Mais" → Conta do Spotify: reabre o cartão de conexão (conectar/desconectar).
   el.settingsSpotifyAccount.addEventListener("click", () => {
     el.settingsModal.hidden = true;
@@ -1845,6 +1893,8 @@ async function init() {
   el.prevBtn.addEventListener("click", () => {
     skipToPrevious().catch((err) => showRunError(err.message));
   });
+
+  el.endRunBtn.addEventListener("click", endRun);
 
   el.boostSaveBtn.addEventListener("click", () => {
     onBoostButton();

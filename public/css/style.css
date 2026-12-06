@@ -4325,3 +4325,14 @@ header {
 #card-run[data-player-state="running"] .player-msgs {
   grid-area: boost;
 }
+
+/* Idioma dentro do "Mais": mostra o idioma atual; um toque alterna PT/EN. */
+.settings-row-value {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: var(--rb-radius-pill);
+  background: var(--rb-yellow);
+  color: var(--rb-ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+}

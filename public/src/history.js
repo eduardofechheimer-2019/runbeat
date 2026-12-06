@@ -381,6 +381,7 @@ const el = {
   tabs: document.querySelectorAll(".history-tab"),
   runsBody: document.getElementById("history-runs"),
   highlights: document.getElementById("history-highlights"),
+  hero: document.getElementById("history-hero"),
   navHistory: document.getElementById("nav-history"),
 };
 
@@ -417,38 +418,82 @@ function renderSummary(rec) {
     ${rec.durationMs < MIN_SAVED_MS ? `<p class="run-summary-note">${t("histTooShort")}</p>` : ""}`;
 }
 
+const PREVIEW = 3; // itens visíveis antes do "Ver mais"
+let expanded = { runs: false, hl: false };
+
+function runsCount(n) {
+  return n === 1 ? t("histOneRun") : t("histRunsCount", { n });
+}
+
+function moreButton(section, total) {
+  if (total <= PREVIEW) return "";
+  return `<button type="button" class="history-more" data-more="${section}">${expanded[section] ? t("histLess") : t("histMore")}</button>`;
+}
+
+function metric(label, value) {
+  return `<div class="run-card-metric"><small>${label}</small><b>${value}</b></div>`;
+}
+
+// Resumo do período atual (hoje / esta semana / este mês) no topo.
+function renderHero(runs) {
+  const nowMs = Date.now();
+  const keyOf = mode === "week" ? (ms) => isoWeek(ms).key : mode === "month" ? monthKey : dayKey;
+  const current = runs.filter((r) => keyOf(r.start) === keyOf(nowMs));
+  const sum = summarize(current);
+  let label;
+  if (mode === "week") {
+    const p = periodLabel(nowMs, "week");
+    label = `${t("histHeroWeek")} · ${p.main} (${p.sub})`;
+  } else if (mode === "month") {
+    const p = periodLabel(nowMs, "month");
+    label = `${t("histHeroMonth")} · ${p.main} ${p.sub}`;
+  } else {
+    label = `${t("histHeroToday")} · ${fmtDate(nowMs)}`;
+  }
+  const km = ((sum.distanceM || 0) / 1000).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  el.hero.innerHTML = `
+    <span class="history-hero-label">${label}</span>
+    <div class="history-hero-big"><b>${km}</b><span>km · ${runsCount(current.length)}</span></div>
+    <div class="history-hero-kpis">
+      ${metric(t("histAvgPace"), fmtPace(sum.pace))}
+      ${metric(t("histDurationShort"), current.length ? fmtDuration(sum.durationMs) : "—")}
+      ${metric(t("histAvgSpm"), num(sum.avgSpm))}
+    </div>`;
+}
+
 function renderRuns(runs) {
   const groups = groupRuns(runs, mode);
   if (!groups.length) {
     el.runsBody.innerHTML = `<p class="history-empty">${t("histEmpty")}</p>`;
     return;
   }
-  const head = `<tr>
-    <th>${mode === "day" ? t("histDate") : t("histPeriod")}</th>
-    ${mode === "day" ? `<th>${t("histTime")}</th>` : `<th>${t("histRuns")}</th>`}
-    <th>${t("histDistanceShort")}</th><th>${t("histDurationShort")}</th>
-    <th>${t("histAvgSpmShort")}</th><th>${t("histAvgBpmShort")}</th><th>${t("histPace")}</th></tr>`;
-  const rows = groups
+  const shown = expanded.runs ? groups : groups.slice(0, PREVIEW);
+  const cards = shown
     .map((g) => {
       const sum = summarize(g.runs);
       const label = periodLabel(g.start, mode);
-      const second = mode === "day" ? label.sub : String(g.runs.length);
-      const first = mode === "day" ? label.main : `${label.main}<small>${label.sub}</small>`;
-      return `<tr>
-        <td class="history-period">${first}</td><td>${second}</td>
-        <td><span class="history-chip">${fmtKm(sum.distanceM)}</span></td>
-        <td><span class="history-chip">${fmtDuration(sum.durationMs)}</span></td>
-        <td>${num(sum.avgSpm)}</td><td>${num(sum.avgBpm)}</td>
-        <td><span class="history-chip">${fmtPace(sum.pace)}</span></td></tr>`;
+      const sub = mode === "day" ? label.sub : `${label.sub} · ${runsCount(g.runs.length)}`;
+      const pace = fmtPace(sum.pace).replace(" /km", "");
+      return `<div class="run-card">
+        <div class="run-card-head">
+          <span class="run-card-title">${label.main}<small>${sub}</small></span>
+          <span class="run-card-pace">${pace}${sum.pace ? "<small>/km</small>" : ""}</span>
+        </div>
+        <div class="run-card-metrics">
+          ${metric(t("histDistanceShort"), fmtKm(sum.distanceM))}
+          ${metric(t("histDurationShort"), fmtDuration(sum.durationMs))}
+          ${metric("SPM", num(sum.avgSpm))}
+          ${metric("BPM", num(sum.avgBpm))}
+        </div>
+      </div>`;
     })
     .join("");
-  el.runsBody.innerHTML = `<table class="history-table"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+  el.runsBody.innerHTML = cards + moreButton("runs", groups.length);
 }
 
 function renderHighlights(runs) {
-  const groupsMode = mode === "day" ? "dayAgg" : mode;
   let groups;
-  if (groupsMode === "dayAgg") {
+  if (mode === "day") {
     const map = new Map();
     for (const r of runs) {
       const k = dayKey(r.start);
@@ -459,36 +504,36 @@ function renderHighlights(runs) {
   } else {
     groups = groupRuns(runs, mode);
   }
-  const cards = groups
+  const items = groups
     .map((g) => {
       const best = g.runs.filter((r) => r.maxSpm).sort((a, b) => b.maxSpm - a.maxSpm)[0];
       if (!best) return "";
       const info = best.maxInfo || {};
-      const label = mode === "day" ? fmtDate(best.start) : (() => {
-        const p = periodLabel(g.start, mode);
-        return `${p.main} <small>${p.sub}</small>`;
-      })();
-      return `<div class="highlight-card">
-        <div class="highlight-row">
-          <div><span class="highlight-label">${mode === "day" ? t("histDate") : t("histPeriod")}</span><span>${label}</span></div>
-          <div><span class="highlight-label">${t(`histMaxSpm_${mode}`)}</span><span class="highlight-big">${best.maxSpm}</span></div>
-        </div>
-        <span class="highlight-label">${t("histMusic")}</span>
-        <span class="history-chip highlight-track">${esc(info.track || "—")}</span>
-        <div class="highlight-row">
-          <div><span class="highlight-label">Playlist</span><span>${esc(info.playlist || "—")}</span></div>
-          <div><span class="highlight-label">${t("histGenre")}</span><span>${esc(info.genre || "—")}</span></div>
-        </div>
+      const tag =
+        mode === "day"
+          ? new Date(best.start).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" })
+          : periodLabel(g.start, mode).main;
+      const meta = [info.playlist, info.genre, new Date(best.start).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" })]
+        .filter(Boolean)
+        .map(esc)
+        .join(" · ");
+      return `<div class="hl-item">
+        <span class="hl-num">${best.maxSpm}<small>${esc(tag)}</small></span>
+        <span class="hl-text"><b>${esc(info.track || "—")}</b><span>${meta}</span></span>
       </div>`;
     })
-    .filter(Boolean)
-    .join("");
-  el.highlights.innerHTML = cards || `<p class="history-empty">${t("histEmpty")}</p>`;
+    .filter(Boolean);
+  if (!items.length) {
+    el.highlights.innerHTML = `<p class="history-empty">${t("histEmpty")}</p>`;
+    return;
+  }
+  el.highlights.innerHTML = (expanded.hl ? items : items.slice(0, PREVIEW)).join("") + moreButton("hl", items.length);
 }
 
 function renderHistory() {
   const runs = loadRuns();
   for (const tab of el.tabs) tab.classList.toggle("is-active", tab.dataset.mode === mode);
+  renderHero(runs);
   renderRuns(runs);
   renderHighlights(runs);
 }
@@ -526,9 +571,17 @@ export function initHistory() {
   for (const tab of el.tabs) {
     tab.addEventListener("click", () => {
       mode = tab.dataset.mode;
+      expanded = { runs: false, hl: false };
       renderHistory();
     });
   }
+  // "Ver mais" / "Ver menos" de cada seção.
+  el.history.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-more]");
+    if (!btn) return;
+    expanded[btn.dataset.more] = !expanded[btn.dataset.more];
+    renderHistory();
+  });
   onLanguageChange(() => {
     if (!el.history.hidden) renderHistory();
     if (!el.summary.hidden && lastSummary) renderSummary(lastSummary);

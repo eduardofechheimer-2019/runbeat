@@ -4765,3 +4765,9 @@ header {
 .network-form {
   padding: var(--rb-space-3) var(--rb-space-4) var(--rb-space-4);
 }
+
+/* Android: o print do aviso mostra a pílula "◀ RunBeat" do iPhone, que não
+   existe lá — o texto do aviso já explica a volta pelo "voltar". */
+html.is-android .spotify-notice-illustration {
+  display: none;
+}

@@ -1567,7 +1567,7 @@ function startRun() {
 
 // "Terminar corrida": encerra tudo (sensor, GPS, troca de faixa, pulso,
 // Spotify), salva o registro no Histórico e mostra a tela "Corrida
-// concluída". O player volta pro estado "ready" (Play) pra uma próxima.
+// concluída". O player volta pro "Spotify sync" pra uma próxima.
 function endRun() {
   if (!runActive) return;
   if (!window.confirm(t("endRunConfirm"))) return;
@@ -1595,8 +1595,11 @@ function endRun() {
   showRunError("");
   hideNoDeviceLink();
   updateBoostUi();
+  // Volta pro "Spotify sync" (não pro Play): até a próxima corrida a
+  // sincronização com o Spotify costuma se perder de qualquer jeito.
   el.warmupRow.hidden = false;
-  el.playPauseBtn.classList.add("is-attention");
+  el.playPauseBtn.classList.remove("is-attention");
+  setSyncHighlight(true);
   if (record) showRunSummary(record);
 }
 

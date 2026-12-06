@@ -1,0 +1,8 @@
+# O app em si é estático (public/). A pasta netlify/functions tem a API da
+# rede RunBeat (cadastro e ranking), que guarda os dados no Netlify Blobs.
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

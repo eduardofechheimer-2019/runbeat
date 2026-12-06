@@ -15,6 +15,7 @@
 // fora (SPM).
 
 import { t, getLang, onLanguageChange } from "./i18n.js";
+import { renderNetwork } from "./network.js";
 
 const KEY = "runbeat_run_history";
 const MAX_RUNS = 2000;
@@ -551,6 +552,7 @@ export function closeViews() {
 export function openHistory() {
   el.summary.hidden = true;
   renderHistory();
+  renderNetwork(mode);
   el.history.hidden = false;
   el.history.scrollTop = 0;
   setNavActive(true);
@@ -573,6 +575,7 @@ export function initHistory() {
       mode = tab.dataset.mode;
       expanded = { runs: false, hl: false };
       renderHistory();
+      renderNetwork(mode);
     });
   }
   // "Ver mais" / "Ver menos" de cada seção.
@@ -583,7 +586,10 @@ export function initHistory() {
     renderHistory();
   });
   onLanguageChange(() => {
-    if (!el.history.hidden) renderHistory();
+    if (!el.history.hidden) {
+      renderHistory();
+      renderNetwork(mode);
+    }
     if (!el.summary.hidden && lastSummary) renderSummary(lastSummary);
   });
 }

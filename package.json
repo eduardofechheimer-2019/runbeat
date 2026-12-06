@@ -1,0 +1,9 @@
+{
+  "name": "runbeat",
+  "private": true,
+  "type": "module",
+  "description": "RunBeat PWA (public/) + API da rede RunBeat (netlify/functions)",
+  "dependencies": {
+    "@netlify/blobs": "11.1.12"
+  }
+}

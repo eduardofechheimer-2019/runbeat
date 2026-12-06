@@ -1,3 +1,5 @@
+import { IS_ANDROID } from "./platform.js";
+
 // Roteiro do coach do tutorial (ver onboarding.js): 7 temas, cada um uma
 // sequência de mensagens. Tipos de mensagem:
 //   text  — balão do coach (html simples: <b>)
@@ -8,7 +10,8 @@
 //   pacer — interruptor do Marca-Passo + legenda
 //   bonus — campo de link + botões da Faixa Bônus
 //   lock  — lista com ícones da tela bloqueada (items: { icon, html })
-// O texto é conteúdo fixo do app (não vem de usuário), por isso pode ir
+// No Android alguns temas trocam texto do iPhone (ver ANDROID_* e
+// coachTopics). O texto é conteúdo fixo do app (não vem de usuário), por isso pode ir
 // como html.
 
 const PT = [
@@ -189,6 +192,64 @@ const EN = [
   },
 ];
 
+// Android: a volta do Spotify é pelo "voltar" (não há a pílula "◀ RunBeat"),
+// não há pedido de permissão de movimento nem modo silencioso.
+const ANDROID = {
+  pt: {
+    3: {
+      msgs: [
+        { t: "text", html: "Quem escolhe as músicas e a sequência sou eu. Quem toca elas é o Spotify." },
+        { t: "text", html: "Por isso, antes de correr, tem uma ida e volta rápida entre telas:" },
+        {
+          t: "steps",
+          items: [
+            "Toque em <b>Spotify Sync</b>: você será direcionado ao app do Spotify",
+            "Volte pro RunBeat pelo <b>voltar</b> do Android ou pela troca de apps",
+            "Aperte o <b>Play</b> (se o celular pedir acesso à localização, toque em <b>Permitir</b>) e comece a correr",
+          ],
+        },
+        { t: "user", html: "E se o voltar não me levar pro RunBeat?" },
+        { t: "text", html: "Abra a troca de apps (o botão de apps recentes, ou deslize de baixo pra cima e segure) e toque no RunBeat." },
+      ],
+    },
+    4: { replace: { 4: { t: "text", html: "Confira o volume de mídia do celular: o pulso sai pelo mesmo volume da música." } } },
+  },
+  en: {
+    3: {
+      msgs: [
+        { t: "text", html: "I choose the songs and their order. Spotify plays them." },
+        { t: "text", html: "So before you run, there's a quick round trip between screens:" },
+        {
+          t: "steps",
+          items: [
+            "Tap <b>Spotify Sync</b>: you'll be taken to the Spotify app",
+            "Come back to RunBeat with Android's <b>back</b> or the app switcher",
+            "Press <b>Play</b> (if the phone asks for location access, tap <b>Allow</b>) and start running",
+          ],
+        },
+        { t: "user", html: "What if back doesn't take me to RunBeat?" },
+        { t: "text", html: "Open the app switcher (recent apps button, or swipe up from the bottom and hold) and tap RunBeat." },
+      ],
+    },
+    4: { replace: { 4: { t: "text", html: "Check the phone's media volume: the pulse plays at the same volume as the music." } } },
+  },
+};
+
+function forAndroid(topics, lang) {
+  const patch = ANDROID[lang === "en" ? "en" : "pt"];
+  return topics.map((topic, i) => {
+    const p = patch[i];
+    if (!p) return topic;
+    if (p.msgs) return { ...topic, msgs: p.msgs };
+    const msgs = topic.msgs.map((m, j) => p.replace?.[j] ?? m);
+    return { ...topic, msgs };
+  });
+}
+
+const ANDROID_PT = forAndroid(PT, "pt");
+const ANDROID_EN = forAndroid(EN, "en");
+
 export function coachTopics(lang) {
+  if (IS_ANDROID) return lang === "en" ? ANDROID_EN : ANDROID_PT;
   return lang === "en" ? EN : PT;
 }

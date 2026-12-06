@@ -10,6 +10,7 @@
 // que o idioma muda, por isso `onLanguageChange` existe: cada módulo com
 // texto dinâmico próprio registra uma função de "re-render" que é chamada
 // toda vez que `setLang` roda.
+import { IS_ANDROID } from "./platform.js";
 import { STORAGE_KEYS } from "./config.js";
 
 const translations = {
@@ -142,6 +143,12 @@ const translations = {
     guide_pace: "Escolha Automático (segue seus passos) ou Ritmo fixo (um nível) e toque em Continuar.",
     guide_sync: "Lembra da ida e volta? Toque em Spotify Sync, volte pelo ◀ RunBeat e aperte Play.",
     guide_play: "Agora é só apertar Play (se o iPhone pedir acesso ao movimento e à localização, toque em Permitir) e começar a correr.",
+    warmupHint_android: "↩️ Pra voltar, use o voltar do Android ou a troca de apps",
+    guide_sync_android: "Lembra da ida e volta? Toque em Spotify Sync, volte pro RunBeat (voltar do Android ou troca de apps) e aperte Play.",
+    guide_play_android: "Agora é só apertar Play (se o celular pedir acesso à localização, toque em Permitir) e começar a correr.",
+    spotifyNoticeBody_android: "Você agora será direcionado ao Spotify, para sincronização. Para voltar ao RunBeat, use o <strong>voltar</strong> do Android ou a troca de apps.",
+    audioBlocked_android: "🔇 O navegador não liberou o som — desmarque e marque de novo, e confira o volume de mídia",
+    motionDeniedHelp_android: "Sem acesso ao movimento eu não consigo medir seus passos. Libere o acesso a sensores de movimento para este site nas configurações do Chrome e abra o app de novo.",
     spotifyNoticeTitle: "Aviso importante",
     spotifyNoticeBody: "Você agora será direcionado ao Spotify, para sincronização. Para voltar, aperte em <strong>“RunBeat”</strong> como ilustrado abaixo.",
     spotifyNoticeOk: "Ok. Entendi.",
@@ -364,6 +371,12 @@ const translations = {
     guide_pace: "Pick Automatic (follows your steps) or Fixed pace (one level) and tap Continue.",
     guide_sync: "Remember the round trip? Tap Spotify Sync, come back with ◀ RunBeat and press Play.",
     guide_play: "Now just press Play (if the iPhone asks for motion and location access, tap Allow) and start running.",
+    warmupHint_android: "↩️ To come back, use Android's back or the app switcher",
+    guide_sync_android: "Remember the round trip? Tap Spotify Sync, come back to RunBeat (Android's back or the app switcher) and press Play.",
+    guide_play_android: "Now just press Play (if the phone asks for location access, tap Allow) and start running.",
+    spotifyNoticeBody_android: "You will now be redirected to Spotify for synchronization. To return to RunBeat, use Android's <strong>back</strong> or the app switcher.",
+    audioBlocked_android: "🔇 The browser didn't let sound through — uncheck and check again, and check the media volume",
+    motionDeniedHelp_android: "Without motion access I can't measure your steps. Allow motion sensors for this site in Chrome's settings and open the app again.",
     spotifyNoticeTitle: "Important notice",
     spotifyNoticeBody: "You will now be redirected to Spotify for synchronization. To return, tap <strong>“RunBeat”</strong> as shown below.",
     spotifyNoticeOk: "OK. Got it.",
@@ -462,9 +475,13 @@ const translations = {
 let currentLang = localStorage.getItem(STORAGE_KEYS.lang) === "en" ? "en" : "pt";
 const listeners = [];
 
+// No Android, uma chave "<nome>_android" (quando existe) substitui a
+// normal — textos que no iPhone falam da pílula "◀ RunBeat", do modo
+// silencioso etc.
 export function t(key, vars) {
   const dict = translations[currentLang] || translations.pt;
-  let str = dict[key] ?? translations.pt[key] ?? key;
+  const platformKey = IS_ANDROID ? `${key}_android` : null;
+  let str = (platformKey && (dict[platformKey] ?? translations.pt[platformKey])) ?? dict[key] ?? translations.pt[key] ?? key;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       str = str.split(`{${name}}`).join(value);

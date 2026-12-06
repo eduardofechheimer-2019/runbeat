@@ -35,7 +35,7 @@ const el = {
   settingsModal: document.getElementById("settings-modal"),
   settingsClose: document.getElementById("settings-modal-close"),
   replayTutorialBtn: document.getElementById("nav-tutorial"),
-  settingsFirstRow: document.getElementById("settings-spotify-account"),
+  settingsFirstRow: document.getElementById("nav-lang"),
 };
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");

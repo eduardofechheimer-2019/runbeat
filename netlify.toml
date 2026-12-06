@@ -1,0 +1,13 @@
+# O app em si é estático (public/). A pasta netlify/functions tem a API da
+# rede RunBeat (cadastro e ranking), que guarda os dados no Netlify Blobs.
+#
+# "base" aponta pra raiz do repositório de propósito: no painel do Netlify
+# a pasta base está como "public", e aí o publish virava "public/public" e
+# a função (e o package.json com @netlify/blobs) ficavam fora do alcance.
+[build]
+  base = "."
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

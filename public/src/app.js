@@ -30,6 +30,7 @@ import {
   sessionSetBpm,
   sessionFinish,
 } from "./history.js";
+import { initNetwork, networkRunFinished, consumeReopenHistory } from "./network.js";
 import { t, getLang, setLang, onLanguageChange, initI18n } from "./i18n.js";
 
 const el = {
@@ -1600,7 +1601,10 @@ function endRun() {
   el.warmupRow.hidden = false;
   el.playPauseBtn.classList.remove("is-attention");
   setSyncHighlight(true);
-  if (record) showRunSummary(record);
+  if (record) {
+    showRunSummary(record);
+    networkRunFinished(record);
+  }
 }
 
 // "Pause" agora só controla a música — pausa o Spotify de verdade e
@@ -1752,6 +1756,8 @@ async function init() {
   setStatus(t("checkingLogin"));
   updateLangButtons();
   initBottomNav();
+  initNetwork();
+  if (consumeReopenHistory()) openHistory();
   onLanguageChange(() => {
     updateLangButtons();
     refreshDynamicTexts();

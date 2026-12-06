@@ -276,15 +276,28 @@
     <h3 class="history-section-title"><span data-i18n="histPersonal">Highlights pessoais</span><span class="history-section-tag" data-i18n="histTopSpm">Maior SPM</span></h3>
     <div id="history-highlights" class="history-list"></div>
 
-    <div class="network-invite">
-      <div>
-        <p class="network-invite-title" data-i18n="histNetworkShort">Rede RunBeat</p>
-        <p class="network-invite-text" data-i18n="histNetworkSub">Ranking de pace com outros corredores</p>
-      </div>
-      <span class="network-invite-soon" data-i18n="histInviteSoon">Em breve</span>
-    </div>
+    <div id="network-section" class="network-section"></div>
   </div>
 </section>
+
+<!-- Cadastro na rede RunBeat (ver network.js). -->
+<div id="network-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="network-modal-title" hidden>
+  <div class="multiselect-modal-card">
+    <div class="multiselect-modal-header">
+      <h3 id="network-modal-title" data-i18n="netJoinTitle">Entrar na rede RunBeat</h3>
+    </div>
+    <form id="network-form" class="network-form">
+      <label for="network-name" class="label-emphasis" data-i18n="netNameLabel">Seu nome no ranking</label>
+      <input type="text" id="network-name" maxlength="24" autocomplete="nickname" required />
+      <p class="network-consent" data-i18n="netConsent">Seu nome e, de cada corrida, a data, a distância, o SPM médio e o pace vão aparecer no ranking para outros corredores do RunBeat. Você pode sair da rede quando quiser, e seus dados são apagados.</p>
+      <p id="network-error" class="error" hidden></p>
+      <div class="network-form-actions">
+        <button type="button" id="network-cancel" class="network-cancel" data-i18n="netCancel">Cancelar</button>
+        <button type="submit" id="network-submit" class="rb-cta" data-i18n="netJoinSubmit">Entrar</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <div id="settings-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
   <div class="multiselect-modal-card">

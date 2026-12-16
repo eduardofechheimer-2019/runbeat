@@ -11,18 +11,22 @@
 import { t } from "./i18n.js";
 
 const CATALOG_URL = "data/runbeat-catalog.json";
+// Playlist RunBeat-remixes: segundo catálogo próprio, independente do
+// catálogo principal (sem dropdown de gêneros — é uma lista só, pensada
+// como uma segunda "Playlist RunBeat" de regravações/remixes). Mesmo
+// schema de 6 colunas do catálogo principal.
+const REMIXES_CATALOG_URL = "data/runbeat-catalog-remixes.json";
 
 let cachedCatalog = null;
+let cachedRemixesCatalog = null;
 
-async function loadFullCatalog() {
-  if (cachedCatalog) return cachedCatalog;
-
-  const res = await fetch(CATALOG_URL);
+async function loadRows(url) {
+  const res = await fetch(url);
   if (!res.ok) {
     throw new Error(t("catalogLoadFailed", { status: res.status }));
   }
   const rows = await res.json();
-  cachedCatalog = rows.map(([id, name, artist, tempo, durationMs, genre]) => ({
+  return rows.map(([id, name, artist, tempo, durationMs, genre]) => ({
     id,
     name,
     artist,
@@ -31,7 +35,18 @@ async function loadFullCatalog() {
     durationMs,
     genre,
   }));
+}
+
+async function loadFullCatalog() {
+  if (cachedCatalog) return cachedCatalog;
+  cachedCatalog = await loadRows(CATALOG_URL);
   return cachedCatalog;
+}
+
+async function loadFullRemixesCatalog() {
+  if (cachedRemixesCatalog) return cachedRemixesCatalog;
+  cachedRemixesCatalog = await loadRows(REMIXES_CATALOG_URL);
+  return cachedRemixesCatalog;
 }
 
 // `genreFilter`: lista de gêneros pra restringir o resultado (ex. seleção
@@ -49,4 +64,10 @@ export async function loadCatalogRefs(genreFilter) {
 export async function loadCatalogGenres() {
   const all = await loadFullCatalog();
   return Array.from(new Set(all.map((t) => t.genre))).sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+// Playlist RunBeat-remixes inteira — sem filtro de gênero (ver comentário
+// acima de REMIXES_CATALOG_URL).
+export async function loadRemixesCatalogRefs() {
+  return loadFullRemixesCatalog();
 }

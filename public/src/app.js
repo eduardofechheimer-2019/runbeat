@@ -14,7 +14,7 @@ import {
 import * as auth from "./spotifyAuth.js";
 import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
-import { loadCatalogRefs, loadCatalogGenres } from "./catalogSource.js";
+import { loadCatalogRefs, loadCatalogGenres, loadRemixesCatalogRefs } from "./catalogSource.js";
 import { CadenceTracker, requestMotionPermission, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
@@ -634,6 +634,14 @@ async function loadPlaylistOptions() {
   catalogOpt.textContent = "RunBeat";
   el.playlistSelect.appendChild(catalogOpt);
 
+  // Playlist RunBeat-remixes: segundo catálogo próprio do RunBeat (ver
+  // catalogSource.js), disponível pra qualquer usuário igual à Playlist
+  // RunBeat — não é uma playlist do Spotify de ninguém.
+  const catalogRemixesOpt = document.createElement("option");
+  catalogRemixesOpt.value = "__catalog_remixes__";
+  catalogRemixesOpt.textContent = "RunBeat-remixes";
+  el.playlistSelect.appendChild(catalogRemixesOpt);
+
   const myUserId = await api.getCurrentUserId();
   const playlists = await api.getMyPlaylists();
   // Só as playlists de propriedade do usuário aparecem na lista — playlists
@@ -736,10 +744,11 @@ function renderMultiselectPanel(selectEl, panelEl) {
 
     const label = document.createElement("span");
     label.className = "multiselect-label";
-    if (opt.value === "__catalog__") {
-      // Linha da Playlist RunBeat ganha a logo + o nome com a mesma
-      // tipografia do cabeçalho do app, em vez de texto puro — reforça que é
-      // o catálogo próprio do RunBeat, não uma playlist qualquer do usuário.
+    if (opt.value === "__catalog__" || opt.value === "__catalog_remixes__") {
+      // Linha da Playlist RunBeat (e da RunBeat-remixes, mesmo destaque)
+      // ganha a logo + o nome com a mesma tipografia do cabeçalho do app,
+      // em vez de texto puro — reforça que é catálogo próprio do RunBeat,
+      // não uma playlist qualquer do usuário.
       const logo = document.createElement("img");
       logo.src = "img/logo-mark.png";
       logo.alt = "";
@@ -881,6 +890,7 @@ async function fetchSourceRefs(id, label, catalogGenres) {
   try {
     let refs;
     if (id === "__catalog__") refs = await loadCatalogRefs(catalogGenres);
+    else if (id === "__catalog_remixes__") refs = await loadRemixesCatalogRefs();
     else if (id === "__liked__") refs = await api.getLikedSongRefs();
     else refs = await api.getPlaylistTrackRefs(id);
     // Marca cada faixa com o nome da fonte de onde veio (playlist, Músicas
@@ -973,6 +983,7 @@ async function buildPoolFromEverything() {
       name: p.ownerId && p.ownerId !== myUserId ? t("playlistByOwner", { name: p.name, owner: p.ownerName }) : p.name,
     })),
     { id: "__catalog__", name: "RunBeat" },
+    { id: "__catalog_remixes__", name: "RunBeat-remixes" },
   ];
 
   const refLists = [];

@@ -9,6 +9,7 @@
 // isso como uma falha normal de reprodução e pula pra próxima candidata,
 // não é motivo de erro fatal.
 import { t } from "./i18n.js";
+import { getDisabledIds } from "./catalogAdmin.js";
 
 const CATALOG_URL = "data/runbeat-catalog.json";
 // Playlist RunBeat-remixes: segundo catálogo próprio, independente do
@@ -19,6 +20,22 @@ const REMIXES_CATALOG_URL = "data/runbeat-catalog-remixes.json";
 
 let cachedCatalog = null;
 let cachedRemixesCatalog = null;
+let cachedDisabledIds = null;
+
+// Faixas desativadas pela curadoria (ver catalogAdmin.js) — vale pra
+// qualquer usuário, admin ou não. Uma falha de rede aqui não pode derrubar
+// o catálogo inteiro: segue sem filtrar nada (fail-open) até a próxima
+// tentativa.
+async function loadDisabledIdSet() {
+  if (cachedDisabledIds) return cachedDisabledIds;
+  try {
+    cachedDisabledIds = new Set(await getDisabledIds());
+  } catch (err) {
+    console.warn("Falha ao carregar faixas desativadas do catálogo RunBeat:", err.message);
+    return new Set();
+  }
+  return cachedDisabledIds;
+}
 
 async function loadRows(url) {
   const res = await fetch(url);
@@ -26,15 +43,18 @@ async function loadRows(url) {
     throw new Error(t("catalogLoadFailed", { status: res.status }));
   }
   const rows = await res.json();
-  return rows.map(([id, name, artist, tempo, durationMs, genre]) => ({
-    id,
-    name,
-    artist,
-    uri: `spotify:track:${id}`,
-    tempo,
-    durationMs,
-    genre,
-  }));
+  const disabled = await loadDisabledIdSet();
+  return rows
+    .filter(([id]) => !disabled.has(id))
+    .map(([id, name, artist, tempo, durationMs, genre]) => ({
+      id,
+      name,
+      artist,
+      uri: `spotify:track:${id}`,
+      tempo,
+      durationMs,
+      genre,
+    }));
 }
 
 async function loadFullCatalog() {

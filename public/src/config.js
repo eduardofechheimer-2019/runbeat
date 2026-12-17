@@ -114,4 +114,5 @@ export const STORAGE_KEYS = {
   onboardingSeen: "runbeat_onboarding_seen",
   lang: "runbeat_lang",
   boostTrack: "runbeat_boost_track",
+  curationModeOn: "runbeat_curation_mode",
 };

@@ -1645,6 +1645,44 @@ button:disabled {
   fill: var(--rb-success);
 }
 
+/* Botão de curadoria (ver app.js updateCurationButton) — só visível pro
+   dono do app com o modo de curadoria ligado, e só quando a faixa tocando
+   veio da Playlist RunBeat/RunBeat-remixes. Vermelho (--rb-danger) pra
+   "desativar", reaproveitado com opacidade/borda mais discretas quando a
+   faixa já está desativada (estado "reativar"). */
+.curation-disable-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: var(--rb-space-2);
+  padding: 8px var(--rb-space-3);
+  border-radius: var(--rb-radius-pill);
+  border: 1px solid var(--rb-danger-soft-border);
+  background: var(--rb-danger-soft);
+  color: var(--rb-danger);
+  font-family: inherit;
+  font-weight: var(--rb-weight-semibold);
+  font-size: var(--rb-text-xs);
+  justify-content: center;
+}
+
+.curation-disable-btn[hidden] {
+  display: none;
+}
+
+.curation-disable-btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.curation-disable-btn.is-disabled-track {
+  border-color: var(--rb-border-strong);
+  background: color-mix(in srgb, var(--rb-text) 6%, transparent);
+  color: var(--rb-text-secondary);
+}
+
 /* Cor de "SPM" (cadência real) no painel — compara com a batida da faixa
    tocando (ver updateLiveCadenceColor em app.js): verde já alcançou/passou
    a batida, amarelo até 10 SPM abaixo, vermelho mais que isso. Sem classe

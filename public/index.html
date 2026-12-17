@@ -168,6 +168,14 @@
         </ul>
         <svg class="now-playing-spotify-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.59 14.41c-.19.3-.58.4-.89.21-2.44-1.49-5.51-1.83-9.12-1a.626.626 0 0 1-.28-1.22c3.95-.9 7.34-.51 10.07 1.13.31.19.4.58.22.88zm1.22-2.72c-.24.37-.73.49-1.1.26-2.79-1.72-7.05-2.22-10.35-1.21a.744.744 0 0 1-.94-.49.746.746 0 0 1 .49-.94c3.77-1.14 8.46-.59 11.65 1.37.37.23.49.73.25 1.01zm.11-2.83c-3.35-1.99-8.87-2.17-12.06-1.2a.895.895 0 1 1-.52-1.71c3.67-1.11 9.76-.9 13.61 1.39.5.29.65.94.36 1.44a1.04 1.04 0 0 1-1.39.08z"/></svg>
       </div>
+      <!-- Chave de curadoria (ver app.js initCurationUi/updateCurationButton):
+           só aparece pra quem é admin, com o modo de curadoria ligado em
+           Mais > Modo de curadoria, e só quando a faixa tocando agora veio
+           da Playlist RunBeat ou RunBeat-remixes. -->
+      <button type="button" id="curation-disable-btn" class="curation-disable-btn" hidden>
+        <svg class="curation-disable-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>
+        <span id="curation-disable-btn-label">Desativar esta faixa</span>
+      </button>
     </div>
 
     <div id="warmup-row" class="warmup-row">
@@ -321,6 +329,17 @@
         <span class="settings-row-label" data-i18n="settingsSpotifyDiag">Diagnóstico do Spotify</span>
         <svg class="settings-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
+      <!-- Chave de curadoria: só existe pra quem loga com a conta do dono do
+           app (ver catalogAdmin.js) — hidden por padrão, só aparece depois
+           da confirmação com o servidor. -->
+      <div id="curation-mode-row" class="settings-row" hidden>
+        <svg class="settings-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l2-7 4 14 2-7h7" /></svg>
+        <span class="settings-row-label" data-i18n="curationModeLabel">Modo de curadoria</span>
+        <span class="toggle-switch">
+          <input type="checkbox" id="curation-mode-toggle" />
+          <span class="toggle-switch-track"><span class="toggle-switch-knob"></span></span>
+        </span>
+      </div>
     </div>
   </div>
 </div>

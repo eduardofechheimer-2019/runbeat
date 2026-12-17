@@ -15,6 +15,7 @@ import * as auth from "./spotifyAuth.js";
 import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
 import { loadCatalogRefs, loadCatalogGenres, loadRemixesCatalogRefs } from "./catalogSource.js";
+import { amIAdmin, getDisabledIds, disableTrack, enableTrack } from "./catalogAdmin.js";
 import { CadenceTracker, requestMotionPermission, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
 import { initOnboarding } from "./onboarding.js";
@@ -94,6 +95,10 @@ const el = {
   endRunBtn: document.getElementById("end-run-btn"),
   settingsModal: document.getElementById("settings-modal"),
   settingsSpotifyAccount: document.getElementById("settings-spotify-account"),
+  curationModeRow: document.getElementById("curation-mode-row"),
+  curationModeToggle: document.getElementById("curation-mode-toggle"),
+  curationDisableBtn: document.getElementById("curation-disable-btn"),
+  curationDisableBtnLabel: document.getElementById("curation-disable-btn-label"),
   boostConfigure: document.getElementById("boost-configure"),
   boostTrackInput: document.getElementById("boost-track-input"),
   boostSaveBtn: document.getElementById("boost-save-btn"),
@@ -1049,6 +1054,55 @@ function renderTrackInfo(track) {
   el.trackGenreRow.hidden = !track.genre;
   if (track.genre) el.trackGenreValue.textContent = track.genre;
   sessionSetTrack({ track: `${track.name} — ${track.artist}`, playlist: track.source || "", genre: track.genre || "" });
+  updateCurationButton(track);
+}
+
+// --- Curadoria do catálogo (ver catalogAdmin.js/catalogSource.js) ---
+// "Chave" só visível/utilizável por quem loga com a conta Spotify do dono
+// do app (confirmado com o servidor, nunca checado só no cliente) — serve
+// pra desativar uma faixa da Playlist RunBeat/RunBeat-remixes que não deve
+// mais ser sorteada em NENHUMA corrida nova de NENHUM usuário, até o dono
+// reativar. Não existe pra playlists do próprio usuário (ver
+// isCuratableSource) — não faria sentido "desativar globalmente" uma
+// faixa que só está na playlist pessoal de alguém.
+let isAdminUser = false;
+let curationModeEnabled = false;
+
+function isCuratableSource(source) {
+  return source === "RunBeat" || source === "RunBeat-remixes";
+}
+
+async function initCurationMode() {
+  try {
+    isAdminUser = await amIAdmin();
+  } catch {
+    isAdminUser = false;
+  }
+  el.curationModeRow.hidden = !isAdminUser;
+  curationModeEnabled = isAdminUser && localStorage.getItem(STORAGE_KEYS.curationModeOn) === "1";
+  el.curationModeToggle.checked = curationModeEnabled;
+}
+
+// Confere no servidor se a faixa tocando agora está desativada (sempre
+// busca de novo — é raro demais, e só pro admin, pra valer a pena cachear
+// com risco de mostrar "Desativar" numa faixa que o próprio dono já
+// desativou numa aba/aparelho diferente).
+async function updateCurationButton(track) {
+  if (!isAdminUser || !curationModeEnabled || !track || !isCuratableSource(track.source)) {
+    el.curationDisableBtn.hidden = true;
+    return;
+  }
+  el.curationDisableBtn.hidden = false;
+  el.curationDisableBtn.disabled = true;
+  try {
+    const disabledIds = await getDisabledIds();
+    const isDisabled = disabledIds.includes(track.id);
+    el.curationDisableBtn.classList.toggle("is-disabled-track", isDisabled);
+    el.curationDisableBtnLabel.textContent = t(isDisabled ? "curationEnableTrack" : "curationDisableTrack");
+  } catch (err) {
+    console.warn("Falha ao conferir estado de curadoria da faixa:", err.message);
+  }
+  el.curationDisableBtn.disabled = false;
 }
 
 // `requestId` evita que uma troca de faixa lenta (ex. chamada à API do
@@ -1670,6 +1724,7 @@ async function refreshAuthedUi(silentlyConnected = false) {
   // assim que loadPlaylistOptions() responder.
   advanceTo("library", { preDelayMs: 500, extraHoldMs: silentlyConnected ? 500 : 0 });
   await loadPlaylistOptions();
+  initCurationMode().catch((err) => console.warn("Falha ao checar modo de curadoria:", err.message));
 }
 
 function updateLangButtons() {
@@ -1864,6 +1919,41 @@ async function init() {
   el.disconnectBtn.addEventListener("click", () => {
     auth.logout();
     window.location.reload();
+  });
+
+  el.curationModeToggle.addEventListener("change", () => {
+    curationModeEnabled = el.curationModeToggle.checked;
+    localStorage.setItem(STORAGE_KEYS.curationModeOn, curationModeEnabled ? "1" : "0");
+    if (currentTrackId) {
+      const lastTrack = history[history.length - 1];
+      if (lastTrack) updateCurationButton(lastTrack);
+    }
+  });
+
+  el.curationDisableBtn.addEventListener("click", async () => {
+    const track = history[history.length - 1];
+    if (!track) return;
+    const willDisable = !el.curationDisableBtn.classList.contains("is-disabled-track");
+    el.curationDisableBtn.disabled = true;
+    el.curationDisableBtnLabel.textContent = t(willDisable ? "curationDisabling" : "curationEnabling");
+    try {
+      if (willDisable) {
+        await disableTrack(track.id);
+        showRunError(t("curationDisabledConfirm"));
+        // A faixa que o dono não quer mais ouvir não deve continuar tocando
+        // até o fim — troca pra próxima candidata na hora.
+        if (track.id === currentTrackId) {
+          playNextAndSchedule().catch((err) => showRunError(err.message));
+        }
+      } else {
+        await enableTrack(track.id);
+        showRunError(t("curationEnabledConfirm"));
+      }
+    } catch (err) {
+      showRunError(t("curationActionFailed", { message: err.message }));
+    } finally {
+      updateCurationButton(track);
+    }
   });
 
   el.buildPoolBtn.addEventListener("click", () => {

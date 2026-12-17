@@ -2922,6 +2922,13 @@ html[data-player-state="ready"] .help-btn {
   overflow: hidden;
 }
 
+/* Com o botão de curadoria visível (ver catalogAdmin.js), o cartão "Tocando"
+   precisa de uma 4ª linha — a altura fixa acima (--player-now-h) foi
+   calibrada só pras 3 linhas de sempre e cortava o botão. */
+#card-run[data-player-state]:not([hidden]):has(#curation-disable-btn:not([hidden])) {
+  --player-now-h: 168px;
+}
+
 #card-run[data-player-state] .rb-now-playing .run-info-title {
   margin: 0 0 4px;
 }
@@ -3139,6 +3146,10 @@ html[data-player-state="ready"] .help-btn {
     --player-pulse-h: 56px;
   }
 
+  #card-run[data-player-state]:not([hidden]):has(#curation-disable-btn:not([hidden])) {
+    --player-now-h: 156px;
+  }
+
   #card-run[data-player-state] .rb-now-playing {
     padding: 8px var(--rb-space-4);
   }
@@ -3181,6 +3192,10 @@ html[data-player-state="ready"] .help-btn {
     --player-panel-pad: 6px;
     --player-value-size: 1.9rem;
     --player-now-h: 112px;
+  }
+
+  #card-run[data-player-state]:not([hidden]):has(#curation-disable-btn:not([hidden])) {
+    --player-now-h: 152px;
   }
 
   #card-run[data-player-state] .rb-now-playing {

@@ -235,6 +235,10 @@ const translations = {
     curationDisabledConfirm: "Faixa desativada — não toca mais em nenhuma corrida até você reativar.",
     curationEnabledConfirm: "Faixa reativada.",
     curationActionFailed: "Não deu pra atualizar a faixa agora: {message}",
+    curationDisabledRowLabel: "Faixas desativadas",
+    curationDisabledLoading: "Carregando...",
+    curationDisabledEmpty: "Nenhuma faixa desativada.",
+    curationReactivateBtn: "Reativar",
 
     configureClientId: "Configure SPOTIFY_CLIENT_ID em src/config.js antes de conectar (ver README).",
     spotifyRefusedLogin: "Spotify recusou o login: {error}",
@@ -471,6 +475,10 @@ const translations = {
     curationDisabledConfirm: "Track disabled — won't play in any run until you re-enable it.",
     curationEnabledConfirm: "Track re-enabled.",
     curationActionFailed: "Couldn't update the track right now: {message}",
+    curationDisabledRowLabel: "Disabled tracks",
+    curationDisabledLoading: "Loading...",
+    curationDisabledEmpty: "No disabled tracks.",
+    curationReactivateBtn: "Re-enable",
 
     configureClientId: "Set SPOTIFY_CLIENT_ID in src/config.js before connecting (see README).",
     spotifyRefusedLogin: "Spotify refused the login: {error}",

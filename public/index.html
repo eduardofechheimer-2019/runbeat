@@ -340,6 +340,16 @@
           <span class="toggle-switch-track"><span class="toggle-switch-knob"></span></span>
         </span>
       </div>
+      <!-- Lista de faixas desativadas (ver app.js renderDisabledList): só pra
+           reativar uma faixa sem precisar esperar ela tocar de novo — uma
+           faixa desativada nunca mais é sorteada, então não tinha outro jeito
+           de chegar nela. Visível só pro admin, igual à chave acima. -->
+      <button type="button" id="curation-disabled-row" class="settings-row" hidden>
+        <svg class="settings-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>
+        <span class="settings-row-label" data-i18n="curationDisabledRowLabel">Faixas desativadas</span>
+        <span id="curation-disabled-count" class="settings-row-value">0</span>
+        <svg class="settings-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
     </div>
   </div>
 </div>
@@ -357,6 +367,17 @@
       <button type="button" id="spotify-diag-refresh" class="spotify-diag-btn">Atualizar</button>
       <button type="button" id="spotify-diag-copy" class="spotify-diag-btn">Copiar relatório</button>
     </div>
+  </div>
+</div>
+
+<div id="curation-disabled-modal" class="multiselect-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="curation-disabled-modal-title" hidden>
+  <div class="multiselect-modal-card">
+    <div class="multiselect-modal-header">
+      <h3 id="curation-disabled-modal-title" data-i18n="curationDisabledRowLabel">Faixas desativadas</h3>
+      <button type="button" id="curation-disabled-modal-close" class="multiselect-modal-close" data-i18n-aria-label="multiselectCloseAriaLabel" aria-label="Fechar">✕</button>
+    </div>
+    <p id="curation-disabled-error" class="error" hidden></p>
+    <div id="curation-disabled-list" class="curation-disabled-list"></div>
   </div>
 </div>
 

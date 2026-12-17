@@ -91,3 +91,33 @@ export async function loadCatalogGenres() {
 export async function loadRemixesCatalogRefs() {
   return loadFullRemixesCatalog();
 }
+
+let cachedRawRows = null;
+
+// Linhas cruas dos dois catálogos, SEM o filtro de desativadas — é o
+// oposto de loadRows() de propósito: usado só pela tela de curadoria (ver
+// catalogAdmin.js/app.js) pra mostrar nome/artista/gênero de uma faixa que
+// foi desativada exatamente por não aparecer mais nas listagens normais.
+async function loadRawRows() {
+  if (cachedRawRows) return cachedRawRows;
+  const [main, remixes] = await Promise.all([
+    fetch(CATALOG_URL).then((res) => (res.ok ? res.json() : [])),
+    fetch(REMIXES_CATALOG_URL).then((res) => (res.ok ? res.json() : [])),
+  ]);
+  cachedRawRows = [...main, ...remixes];
+  return cachedRawRows;
+}
+
+// Dado um array de IDs (ex. as faixas desativadas), devolve {id, name,
+// artist, genre} de cada uma, na mesma ordem — uma faixa não encontrada
+// (removida do catálogo depois de desativada) ainda aparece, só que com o
+// próprio ID como nome, pra não sumir da lista de curadoria sem explicação.
+export async function lookupTracksByIds(ids) {
+  if (!ids || ids.length === 0) return [];
+  const rows = await loadRawRows();
+  const byId = new Map();
+  for (const [id, name, artist, , , genre] of rows) {
+    if (!byId.has(id)) byId.set(id, { id, name, artist, genre });
+  }
+  return ids.map((id) => byId.get(id) || { id, name: id, artist: "", genre: "" });
+}

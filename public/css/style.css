@@ -1683,6 +1683,76 @@ button:disabled {
   color: var(--rb-text-secondary);
 }
 
+/* Lista "Faixas desativadas" (Mais > Faixas desativadas — ver app.js
+   renderDisabledList): mesmo card rolável do diagnóstico do Spotify, com
+   uma linha por faixa e um botão "Reativar" de cada lado. */
+#curation-disabled-modal .multiselect-modal-card {
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.curation-disabled-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rb-space-2);
+}
+
+.curation-disabled-row {
+  display: flex;
+  align-items: center;
+  gap: var(--rb-space-3);
+  padding: var(--rb-space-2) var(--rb-space-3);
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius-sm);
+}
+
+.curation-disabled-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.curation-disabled-row-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.curation-disabled-row-info span {
+  font-size: var(--rb-text-xs);
+  color: var(--rb-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.curation-reactivate-btn {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius-pill);
+  background: transparent;
+  color: var(--rb-text);
+  font-family: inherit;
+  font-size: var(--rb-text-sm);
+  font-weight: var(--rb-weight-semibold);
+}
+
+.curation-disabled-empty,
+.curation-disabled-loading {
+  margin: var(--rb-space-3) 0;
+  color: var(--rb-text-secondary);
+  font-size: var(--rb-text-sm);
+  text-align: center;
+}
+
 /* Cor de "SPM" (cadência real) no painel — compara com a batida da faixa
    tocando (ver updateLiveCadenceColor em app.js): verde já alcançou/passou
    a batida, amarelo até 10 SPM abaixo, vermelho mais que isso. Sem classe

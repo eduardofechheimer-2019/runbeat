@@ -14,7 +14,7 @@ import {
 import * as auth from "./spotifyAuth.js";
 import * as api from "./spotifyApi.js";
 import { buildBpmPool } from "./bpmSource.js";
-import { loadCatalogRefs, loadCatalogGenres, loadRemixesCatalogRefs } from "./catalogSource.js";
+import { loadCatalogRefs, loadCatalogGenres, loadRemixesCatalogRefs, lookupTracksByIds } from "./catalogSource.js";
 import { amIAdmin, getDisabledIds, disableTrack, enableTrack } from "./catalogAdmin.js";
 import { CadenceTracker, requestMotionPermission, motionWasDenied } from "./cadence.js";
 import { pickTrackForCadence, pickTrackForLevels } from "./matcher.js";
@@ -99,6 +99,12 @@ const el = {
   curationModeToggle: document.getElementById("curation-mode-toggle"),
   curationDisableBtn: document.getElementById("curation-disable-btn"),
   curationDisableBtnLabel: document.getElementById("curation-disable-btn-label"),
+  curationDisabledRow: document.getElementById("curation-disabled-row"),
+  curationDisabledCount: document.getElementById("curation-disabled-count"),
+  curationDisabledModal: document.getElementById("curation-disabled-modal"),
+  curationDisabledModalClose: document.getElementById("curation-disabled-modal-close"),
+  curationDisabledError: document.getElementById("curation-disabled-error"),
+  curationDisabledList: document.getElementById("curation-disabled-list"),
   boostConfigure: document.getElementById("boost-configure"),
   boostTrackInput: document.getElementById("boost-track-input"),
   boostSaveBtn: document.getElementById("boost-save-btn"),
@@ -1079,8 +1085,82 @@ async function initCurationMode() {
     isAdminUser = false;
   }
   el.curationModeRow.hidden = !isAdminUser;
+  el.curationDisabledRow.hidden = !isAdminUser;
   curationModeEnabled = isAdminUser && localStorage.getItem(STORAGE_KEYS.curationModeOn) === "1";
   el.curationModeToggle.checked = curationModeEnabled;
+  if (isAdminUser) refreshDisabledCount();
+}
+
+// Contador em Mais > Faixas desativadas — chamado depois de qualquer
+// desativação/reativação (tanto pelo botão "Tocando" quanto pela lista),
+// pra nunca ficar com um número velho na tela.
+async function refreshDisabledCount() {
+  if (!isAdminUser) return;
+  try {
+    const ids = await getDisabledIds();
+    el.curationDisabledCount.textContent = String(ids.length);
+  } catch (err) {
+    console.warn("Falha ao contar faixas desativadas do catálogo RunBeat:", err.message);
+  }
+}
+
+// Erro específico do modal "Faixas desativadas" — não usa showRunError
+// porque esse modal abre de "Mais" em qualquer tela, inclusive fora de
+// uma corrida (com #card-run escondido, o aviso lá dentro não apareceria).
+function showCurationDisabledError(message) {
+  el.curationDisabledError.textContent = message;
+  el.curationDisabledError.hidden = !message;
+}
+
+// Mostra "Nenhuma faixa desativada." quando a lista fica vazia — tanto na
+// carga inicial quanto depois de reativar a última faixa (ver o listener
+// de "Reativar" abaixo).
+function renderDisabledList(tracks) {
+  el.curationDisabledList.innerHTML = "";
+  if (tracks.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "curation-disabled-empty";
+    empty.textContent = t("curationDisabledEmpty");
+    el.curationDisabledList.appendChild(empty);
+    return;
+  }
+  for (const track of tracks) {
+    const row = document.createElement("div");
+    row.className = "curation-disabled-row";
+
+    const info = document.createElement("div");
+    info.className = "curation-disabled-row-info";
+    const name = document.createElement("strong");
+    name.textContent = track.name;
+    const meta = document.createElement("span");
+    meta.textContent = [track.artist, track.genre].filter(Boolean).join(" · ");
+    info.append(name, meta);
+
+    const reactivateBtn = document.createElement("button");
+    reactivateBtn.type = "button";
+    reactivateBtn.className = "curation-reactivate-btn";
+    reactivateBtn.textContent = t("curationReactivateBtn");
+    reactivateBtn.addEventListener("click", async () => {
+      reactivateBtn.disabled = true;
+      try {
+        await enableTrack(track.id);
+        row.remove();
+        await refreshDisabledCount();
+        if (!el.curationDisabledList.querySelector(".curation-disabled-row")) renderDisabledList([]);
+        // A faixa reativada pode ser a que está tocando agora (ex.: outro
+        // aparelho a desativou enquanto tocava aqui) — atualiza o botão
+        // "Tocando" também, pra não ficar mostrando "Reativar" errado.
+        const lastTrack = history[history.length - 1];
+        if (lastTrack) updateCurationButton(lastTrack);
+      } catch (err) {
+        showCurationDisabledError(t("curationActionFailed", { message: err.message }));
+        reactivateBtn.disabled = false;
+      }
+    });
+
+    row.append(info, reactivateBtn);
+    el.curationDisabledList.appendChild(row);
+  }
 }
 
 // Confere no servidor se a faixa tocando agora está desativada (sempre
@@ -1953,7 +2033,30 @@ async function init() {
       showRunError(t("curationActionFailed", { message: err.message }));
     } finally {
       updateCurationButton(track);
+      refreshDisabledCount();
     }
+  });
+
+  el.curationDisabledRow.addEventListener("click", async () => {
+    el.curationDisabledModal.hidden = false;
+    showCurationDisabledError("");
+    el.curationDisabledList.innerHTML = "";
+    const loading = document.createElement("p");
+    loading.className = "curation-disabled-loading";
+    loading.textContent = t("curationDisabledLoading");
+    el.curationDisabledList.appendChild(loading);
+    try {
+      const ids = await getDisabledIds();
+      const tracks = await lookupTracksByIds(ids);
+      renderDisabledList(tracks);
+    } catch (err) {
+      el.curationDisabledList.innerHTML = "";
+      showCurationDisabledError(t("curationActionFailed", { message: err.message }));
+    }
+  });
+
+  el.curationDisabledModalClose.addEventListener("click", () => {
+    el.curationDisabledModal.hidden = true;
   });
 
   el.buildPoolBtn.addEventListener("click", () => {
